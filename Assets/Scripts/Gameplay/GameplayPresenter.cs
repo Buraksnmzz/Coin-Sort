@@ -30,6 +30,7 @@ namespace Gameplay
         private BoardState _levelStartSnapshot;
         private Slot _rentSlot;
         private RentSlotPresenter _rentSlotPresenter;
+        private bool _showInitialOutOfMoves;
 
         protected override void OnInitialize()
         {
@@ -51,6 +52,7 @@ namespace Gameplay
             View.LivesButtonClicked += OnLivesButtonClicked;
             View.GoldButtonClicked += OnGoldButtonClicked;
             View.LivesRefreshRequested += RefreshLives;
+            View.InitialOutOfMovesDelayElapsed += OnInitialOutOfMovesDelayElapsed;
             View.CoinsCreated += OnCoinsCreated;
             View.HighestTierCoinsDestroyed += OnHighestTierCoinsDestroyed;
             View.BoardStateChanged += OnBoardStateChanged;
@@ -62,9 +64,24 @@ namespace Gameplay
             _eventDispatcherService.AddListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
 
             ShowBoard();
-            CaptureLevelStartSnapshot();
+            _levelStartSnapshot = _levelProgressService.RestoreLevelStartBoardState(
+                _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel));
             RefreshLives();
             RefreshGold();
+
+            if (!View.CanContinuePlaying())
+            {
+                _showInitialOutOfMoves = true;
+            }
+        }
+
+        public override void ViewShown()
+        {
+            if (!_showInitialOutOfMoves)
+                return;
+
+            _showInitialOutOfMoves = false;
+            View.ShowInitialOutOfMovesAfterDelay();
         }
 
         private void OnDailyRewardButtonClicked()
@@ -95,6 +112,7 @@ namespace Gameplay
             View.LivesButtonClicked -= OnLivesButtonClicked;
             View.GoldButtonClicked -= OnGoldButtonClicked;
             View.LivesRefreshRequested -= RefreshLives;
+            View.InitialOutOfMovesDelayElapsed -= OnInitialOutOfMovesDelayElapsed;
             View.CoinsCreated -= OnCoinsCreated;
             View.HighestTierCoinsDestroyed -= OnHighestTierCoinsDestroyed;
             View.BoardStateChanged -= OnBoardStateChanged;
@@ -131,6 +149,12 @@ namespace Gameplay
         private void OnAutoPlayButtonClicked()
         {
             View.StartAutoPlay();
+        }
+
+        private void OnInitialOutOfMovesDelayElapsed()
+        {
+            if (!View.CanContinuePlaying())
+                _uiService.ShowPopup<OutOfMovesPresenter>();
         }
 
         private void OnStopAutoPlayButtonClicked()
@@ -359,6 +383,7 @@ namespace Gameplay
         private void CaptureLevelStartSnapshot()
         {
             _levelStartSnapshot = CloneBoardState(View.GetCurrentBoardState());
+            _levelProgressService.SaveLevelStartBoardState(_levelStartSnapshot);
         }
 
         private void UpdateDealType()
@@ -413,7 +438,8 @@ namespace Gameplay
 
                 foreach (var coinState in slotState.Coins)
                 {
-                    coins.Add(new CoinState(coinState.Tier, coinState.Type, coinState.IsHiddenGroupCenter));
+                    coins.Add(new CoinState(coinState.Tier, coinState.Type, coinState.IsHiddenGroupCenter,
+                        coinState.ObstacleGroupId, coinState.IcedCountdown));
                 }
 
                 slots.Add(new SlotState(

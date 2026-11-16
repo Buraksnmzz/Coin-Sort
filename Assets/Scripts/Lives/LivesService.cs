@@ -76,6 +76,17 @@ namespace Lives
             _savedDataService.SaveData(_model);
         }
 
+        public void AddLives(int amount)
+        {
+            Refresh();
+            _model.CurrentLives = Math.Min(MaximumLives, _model.CurrentLives + amount);
+
+            if (_model.CurrentLives == MaximumLives)
+                _model.NextLifeRegenerationUnixSeconds = 0;
+
+            _savedDataService.SaveData(_model);
+        }
+
         private static long GetCurrentUnixSeconds()
         {
             return DateTimeOffset.UtcNow.ToUnixTimeSeconds();

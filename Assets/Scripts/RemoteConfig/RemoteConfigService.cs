@@ -51,6 +51,7 @@ namespace RemoteConfig
                 ApplyInt(root, "hand_booster_coin_cost", v => _remoteConfigModel.handBoosterCoinCost = v);
                 ApplyInt(root, "booster_coin_amount", v => _remoteConfigModel.boosterCoinAmount = v);
                 ApplyInt(root, "booster_video_amount", v => _remoteConfigModel.boosterVideoAmount = v);
+                ApplyInt(root, "lives_coin_cost", v => _remoteConfigModel.livesCoinCost = v);
                 ApplyInt(root, "rainbow_unlock_level", v => _remoteConfigModel.rainbowUnlockLevel = v);
                 ApplyInt(root, "hidden_unlock_level", v => _remoteConfigModel.hiddenUnlockLevel = v);
                 ApplyInt(root, "sticky_unlock_level", v => _remoteConfigModel.stickyUnlockLevel = v);

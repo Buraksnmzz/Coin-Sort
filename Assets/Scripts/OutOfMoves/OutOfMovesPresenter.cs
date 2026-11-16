@@ -1,5 +1,7 @@
 using General;
 using General.EventDispatcher;
+using Lives;
+using OutOfLives;
 using UI.General;
 
 namespace OutOfMoves
@@ -8,11 +10,13 @@ namespace OutOfMoves
     {
         private IUIService _uiService;
         private IEventDispatcherService _eventDispatcherService;
+        private ILivesService _livesService;
 
         protected override void OnInitialize()
         {
             _uiService = ServiceLocator.GetService<IUIService>();
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
+            _livesService = ServiceLocator.GetService<ILivesService>();
             View.CloseButtonClicked += OnCloseButtonClicked;
             View.ContinueButtonClicked += OnContinueButtonClicked;
         }
@@ -27,7 +31,10 @@ namespace OutOfMoves
         private void OnCloseButtonClicked()
         {
             _uiService.HidePopup<OutOfMovesPresenter>();
-            _uiService.ShowPopup<LosePresenter>();
+            if (_livesService.CurrentLives == 0)
+                _uiService.ShowPopup<OutOfLivesPresenter>();
+            else
+                _uiService.ShowPopup<LosePresenter>();
         }
 
         private void OnContinueButtonClicked()

@@ -40,6 +40,7 @@ namespace GameConfig
         public int handBoosterCoinCost = 330;
         public int boosterCoinAmount = 3;
         public int boosterVideoAmount = 1;
+        public int livesCoinCost = 500;
 
         public string hardnessConfig = @"{
     ""levels"": [

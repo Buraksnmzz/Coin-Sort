@@ -11,6 +11,8 @@ namespace Gameplay
         void SetDebugBoard(int boardIndex);
         bool InitializeBoard(int boardIndex, int highestTier);
         BoardState RestoreBoardState(BoardState generatedBoardState);
+        BoardState RestoreLevelStartBoardState(BoardState generatedBoardState);
+        void SaveLevelStartBoardState(BoardState boardState);
         void SaveBoardState(BoardState boardState);
         void ResetLevelProgress();
         bool RegisterCoinCreated(int tier);

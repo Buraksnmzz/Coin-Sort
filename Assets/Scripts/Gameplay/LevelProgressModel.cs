@@ -12,6 +12,8 @@ namespace Gameplay
         public int CurrentBoardIndex;
         public int PhaseIndex;
         public BoardSnapshot BoardSnapshot;
+        public int LevelStartSnapshotLevel;
+        public BoardSnapshot LevelStartBoardSnapshot;
         public List<ObstacleScheduleSnapshot> ObstacleSchedules = new List<ObstacleScheduleSnapshot>();
         public bool DdaInitialized;
         public float DdaValue;

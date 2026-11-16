@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using Booster;
@@ -47,6 +48,7 @@ namespace Gameplay
         public event Action LivesButtonClicked;
         public event Action GoldButtonClicked;
         public event Action LivesRefreshRequested;
+        public event Action InitialOutOfMovesDelayElapsed;
         public event Action<IReadOnlyList<int>> CoinsCreated;
         public event Action<int, int> HighestTierCoinsDestroyed;
         public event Action<BoardState> BoardStateChanged;
@@ -78,6 +80,17 @@ namespace Gameplay
         private void Update()
         {
             LivesRefreshRequested?.Invoke();
+        }
+
+        public void ShowInitialOutOfMovesAfterDelay()
+        {
+            StartCoroutine(WaitForInitialOutOfMoves());
+        }
+
+        private IEnumerator WaitForInitialOutOfMoves()
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            InitialOutOfMovesDelayElapsed?.Invoke();
         }
 
         private void OnDailyRewardButtonClicked()

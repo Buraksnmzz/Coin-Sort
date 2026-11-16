@@ -8,5 +8,6 @@ namespace Lives
         long NextLifeRegenerationRemainingSeconds { get; }
         void Refresh();
         void ConsumeLife();
+        void AddLives(int amount);
     }
 }

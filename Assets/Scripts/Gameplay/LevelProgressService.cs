@@ -43,6 +43,7 @@ namespace Gameplay
             _model.HighestCreatedTier = 0;
             _model.PhaseIndex = 0;
             _model.BoardSnapshot = null;
+            _model.LevelStartBoardSnapshot = null;
         }
 
         public bool InitializeBoard(int boardIndex, int highestTier)
@@ -56,17 +57,42 @@ namespace Gameplay
             _model.HighestCreatedTier = highestTier;
             _model.PhaseIndex = 0;
             _model.BoardSnapshot = null;
+            _model.LevelStartBoardSnapshot = null;
             return true;
         }
 
         public BoardState RestoreBoardState(BoardState generatedBoardState)
         {
-            if (_model.BoardSnapshot == null || _model.BoardSnapshot.BoardIndex != generatedBoardState.BoardIndex)
+            return RestoreSnapshot(_model.BoardSnapshot, generatedBoardState);
+        }
+
+        public BoardState RestoreLevelStartBoardState(BoardState generatedBoardState)
+        {
+            if (_model.LevelStartSnapshotLevel != _model.CurrentLevel ||
+                _model.LevelStartBoardSnapshot == null ||
+                _model.LevelStartBoardSnapshot.BoardIndex != generatedBoardState.BoardIndex)
             {
-                return generatedBoardState;
+                var initialState = _model.BoardSnapshot == null ? RestoreBoardState(generatedBoardState) : generatedBoardState;
+                SaveLevelStartBoardState(initialState);
+                return initialState;
             }
 
-            if (_model.BoardSnapshot.Slots.Count != generatedBoardState.Slots.Count)
+            return RestoreSnapshot(_model.LevelStartBoardSnapshot, generatedBoardState);
+        }
+
+        public void SaveLevelStartBoardState(BoardState boardState)
+        {
+            _model.LevelStartSnapshotLevel = _model.CurrentLevel;
+            _model.LevelStartBoardSnapshot = CreateSnapshot(boardState);
+            Save();
+        }
+
+        private static BoardState RestoreSnapshot(BoardSnapshot snapshot, BoardState generatedBoardState)
+        {
+            if (snapshot == null || snapshot.BoardIndex != generatedBoardState.BoardIndex)
+                return generatedBoardState;
+
+            if (snapshot.Slots.Count != generatedBoardState.Slots.Count)
             {
                 throw new System.InvalidOperationException("Saved board slot count does not match the generated board.");
             }
@@ -76,7 +102,7 @@ namespace Gameplay
             for (var slotIndex = 0; slotIndex < generatedBoardState.Slots.Count; slotIndex++)
             {
                 var generatedSlotState = generatedBoardState.Slots[slotIndex];
-                var savedSlot = _model.BoardSnapshot.Slots[slotIndex];
+                var savedSlot = snapshot.Slots[slotIndex];
                 var coins = new List<CoinState>(savedSlot.Coins.Count);
 
                 foreach (var savedCoin in savedSlot.Coins)
@@ -95,6 +121,11 @@ namespace Gameplay
         }
 
         public void SaveBoardState(BoardState boardState)
+        {
+            _model.BoardSnapshot = CreateSnapshot(boardState);
+        }
+
+        private static BoardSnapshot CreateSnapshot(BoardState boardState)
         {
             var snapshot = new BoardSnapshot
             {
@@ -119,8 +150,7 @@ namespace Gameplay
 
                 snapshot.Slots.Add(slotSnapshot);
             }
-            _model.BoardSnapshot = snapshot;
-            _model.BoardSnapshot = snapshot;
+            return snapshot;
         }
 
         public void ResetLevelProgress()
