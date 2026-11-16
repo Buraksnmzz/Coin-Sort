@@ -15,6 +15,7 @@ namespace Gameplay
         [SerializeField] private GameObject rentableRoot;
         [SerializeField] private TextMeshProUGUI unlockCoinCostText;
         [SerializeField] private TextMeshProUGUI automaticUnlockLevelText;
+        [SerializeField] private TextMeshProUGUI rentalTimerText;
 
         public event Action<Slot> Clicked;
 
@@ -39,6 +40,10 @@ namespace Gameplay
             lockedRoot.SetActive(slotState.Type == SlotType.Locked);
             unlockableRoot.SetActive(slotState.Type == SlotType.Unlockable);
             rentableRoot.SetActive(slotState.Type == SlotType.Rentable);
+            if (slotState.Type == SlotType.Rentable)
+            {
+                rentalTimerText.gameObject.SetActive(false);
+            }
 
             if (slotState.Type == SlotType.Unlockable)
             {
@@ -70,6 +75,22 @@ namespace Gameplay
             rentableRoot.SetActive(false);
             unlockCoinCostText.SetText("{0}", unlockCoinCost);
             automaticUnlockLevelText.SetText("{0}", automaticUnlockLevel);
+        }
+
+        public void SetRentable()
+        {
+            IsUnlocked = false;
+            unlockedRoot.SetActive(false);
+            lockedRoot.SetActive(false);
+            unlockableRoot.SetActive(false);
+            rentableRoot.SetActive(true);
+            rentalTimerText.gameObject.SetActive(false);
+        }
+
+        public void SetRentalRemainingSeconds(int remainingSeconds)
+        {
+            rentalTimerText.gameObject.SetActive(true);
+            rentalTimerText.SetText(remainingSeconds.ToString());
         }
 
         public CoinBase GetCoin(int index)

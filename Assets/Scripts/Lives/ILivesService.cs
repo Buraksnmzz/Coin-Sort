@@ -1,0 +1,12 @@
+using General;
+
+namespace Lives
+{
+    public interface ILivesService : IService
+    {
+        int CurrentLives { get; }
+        long NextLifeRegenerationRemainingSeconds { get; }
+        void Refresh();
+        void ConsumeLife();
+    }
+}

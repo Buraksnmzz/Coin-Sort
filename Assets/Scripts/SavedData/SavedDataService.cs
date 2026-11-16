@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Booster;
 using Collectible;
 using GameConfig;
 using Gameplay;
@@ -28,6 +29,7 @@ namespace SavedData
         {
             var settingsModel = LoadData<SettingsModel>();
             var collectibleModel = LoadData<CollectibleModel>();
+            var boosterModel = LoadData<BoosterModel>();
             var remoteConfigModel = LoadData<RemoteConfigModel>();
             var levelProgressModel = LoadData<LevelProgressModel>();
 
@@ -171,7 +173,9 @@ namespace SavedData
 
         private static bool IsProtectionEnabledFor(Type modelType)
         {
+            return false;
             return modelType == typeof(CollectibleModel)
+                   || modelType == typeof(BoosterModel)
                    || modelType == typeof(RemoteConfigModel);
         }
     }

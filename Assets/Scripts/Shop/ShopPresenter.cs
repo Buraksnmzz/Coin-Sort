@@ -36,7 +36,7 @@ namespace Shop
                 return;
             }
 
-            View.PlayCoinFly(_savedDataService.GetModel<CollectibleModel>().TotalCoins);
+            View.PlayCoinFly(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
 
         private void OnRewardGiven(RewardGivenSignal rewardGivenSignal)
@@ -49,7 +49,7 @@ namespace Shop
         {
             base.ViewShown();
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
-            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalCoins);
+            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
             YoogoLabManager.HideBanner();
         }
 
@@ -75,7 +75,7 @@ namespace Shop
 
         private void OnCoinChanged(CoinChangedSignal _)
         {
-            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalCoins);
+            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
     }
 }

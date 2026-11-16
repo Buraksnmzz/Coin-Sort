@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DG.Tweening;
+using Booster;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,11 +17,12 @@ namespace Gameplay
         [SerializeField] private Image hammerIconImage;
         [SerializeField] private Image fanIconImage;
         [SerializeField] private Button nextBoardButton;
+        [SerializeField] private Button dailyRewardButton;
         [SerializeField] private Button previousBoardButton;
         [SerializeField] private Button dealButton;
-        [SerializeField] private Button fanBoosterButton;
-        [SerializeField] private Button hammerBoosterButton;
-        [SerializeField] private Button handBoosterButton;
+        [SerializeField] private BoosterButton shuffleBoosterButton;
+        [SerializeField] private BoosterButton hammerBoosterButton;
+        [SerializeField] private BoosterButton handBoosterButton;
         [SerializeField] private Button autoPlayButton;
         [SerializeField] private Button stopAutoPlayButton;
         [SerializeField] private Button debugEasyDealButton;
@@ -28,15 +30,28 @@ namespace Gameplay
         [SerializeField] private Button debugHardDealButton;
         [SerializeField] private Button debugAutoMergeDealButton;
         [SerializeField] private Button debugSmartDealButton;
+        [SerializeField] private Button livesButton;
+        [SerializeField] private Button goldButton;
+        [SerializeField] private TextMeshProUGUI livesText;
+        [SerializeField] private TextMeshProUGUI goldText;
+        [SerializeField] private TextMeshProUGUI livesFillCounterText;
+        [SerializeField] private TextMeshProUGUI fullText;
         [SerializeField] private TextMeshProUGUI debugDealtTypeText;
+        [SerializeField] private TextMeshProUGUI coinAmountText;
 
         public event Action NextBoardButtonClicked;
         public event Action PreviousBoardButtonClicked;
         public event Action AutoPlayButtonClicked;
         public event Action StopAutoPlayButtonClicked;
+        public event Action DailyRewardButtonClicked;
+        public event Action LivesButtonClicked;
+        public event Action GoldButtonClicked;
+        public event Action LivesRefreshRequested;
         public event Action<IReadOnlyList<int>> CoinsCreated;
         public event Action<int, int> HighestTierCoinsDestroyed;
         public event Action<BoardState> BoardStateChanged;
+        public event Action<BoosterType> BoosterButtonClicked;
+        public event Action<SlotState, Slot> LockedSlotClicked;
 
         private void Start()
         {
@@ -52,9 +67,52 @@ namespace Gameplay
             debugHardDealButton.onClick.AddListener(OnDebugHardDealButtonClicked);
             debugAutoMergeDealButton.onClick.AddListener(OnDebugAutoMergeDealButtonClicked);
             debugSmartDealButton.onClick.AddListener(OnDebugSmartDealButtonClicked);
-            fanBoosterButton.onClick.AddListener(OnShuffleBoosterButtonClicked);
-            hammerBoosterButton.onClick.AddListener(OnHammerBoosterButtonClicked);
-            handBoosterButton.onClick.AddListener(OnHandBoosterButtonClicked);
+            shuffleBoosterButton.Clicked += OnBoosterButtonClicked;
+            hammerBoosterButton.Clicked += OnBoosterButtonClicked;
+            handBoosterButton.Clicked += OnBoosterButtonClicked;
+            dailyRewardButton.onClick.AddListener(OnDailyRewardButtonClicked);
+            livesButton.onClick.AddListener(OnLivesButtonClicked);
+            goldButton.onClick.AddListener(OnGoldButtonClicked);
+        }
+
+        private void Update()
+        {
+            LivesRefreshRequested?.Invoke();
+        }
+
+        private void OnDailyRewardButtonClicked()
+        {
+            DailyRewardButtonClicked?.Invoke();
+        }
+
+        private void OnLivesButtonClicked()
+        {
+            LivesButtonClicked?.Invoke();
+        }
+
+        private void OnGoldButtonClicked()
+        {
+            GoldButtonClicked?.Invoke();
+        }
+
+        public void SetGold(int totalGolds)
+        {
+            goldText.SetText(totalGolds.ToString());
+        }
+
+        public void SetLives(int currentLives, long nextLifeRegenerationRemainingSeconds)
+        {
+            livesText.SetText(currentLives.ToString());
+            var isFull = currentLives == Lives.LivesService.MaximumLives;
+            fullText.gameObject.SetActive(isFull);
+            livesFillCounterText.gameObject.SetActive(!isFull);
+
+            if (!isFull)
+            {
+                var minutes = nextLifeRegenerationRemainingSeconds / 60;
+                var seconds = nextLifeRegenerationRemainingSeconds % 60;
+                livesFillCounterText.SetText($"{minutes:00}:{seconds:00}");
+            }
         }
 
         public void SetBoard(BoardState boardState)
@@ -69,7 +127,24 @@ namespace Gameplay
             board.HighestTierCoinsDestroyed += OnHighestTierCoinsDestroyed;
             board.HammerTargetSelected -= PlayHammerAnimation;
             board.HammerTargetSelected += PlayHammerAnimation;
+            board.LockedSlotClicked -= OnLockedSlotClicked;
+            board.LockedSlotClicked += OnLockedSlotClicked;
             board.Initialize(boardState);
+        }
+
+        public void UnlockSlot(Slot slot)
+        {
+            board.UnlockSlot(slot);
+        }
+
+        public void RentSlot(Slot slot)
+        {
+            board.RentSlot(slot);
+        }
+
+        private void OnLockedSlotClicked(SlotState slotState, Slot slot)
+        {
+            LockedSlotClicked?.Invoke(slotState, slot);
         }
 
         public int GetHighestBoardTier()
@@ -112,6 +187,16 @@ namespace Gameplay
             board.ShuffleBoard();
         }
 
+        public void ActivateHammerBooster()
+        {
+            board.ActivateHammerBooster();
+        }
+
+        public void ActivateHandBooster()
+        {
+            board.ActivateHandBooster();
+        }
+
         public void SetUsesEasyDeal(bool usesEasyDeal)
         {
             board.SetUsesEasyDeal(usesEasyDeal);
@@ -122,6 +207,13 @@ namespace Gameplay
             levelText.SetText(level.ToString());
             levelProgressFillImage.fillAmount = progress;
             progressText.SetText("%" + (int)(progress * 100f));
+        }
+
+        public void SetBoosterStates(int currentLevel, int shuffleUnlockLevel, int shuffleAmount, int hammerUnlockLevel, int hammerAmount, int handUnlockLevel, int handAmount)
+        {
+            shuffleBoosterButton.Refresh(shuffleUnlockLevel, currentLevel, shuffleAmount);
+            hammerBoosterButton.Refresh(hammerUnlockLevel, currentLevel, hammerAmount);
+            handBoosterButton.Refresh(handUnlockLevel, currentLevel, handAmount);
         }
 
         private void OnNextBoardButtonClicked()
@@ -174,19 +266,9 @@ namespace Gameplay
             StopAutoPlayButtonClicked?.Invoke();
         }
 
-        private void OnShuffleBoosterButtonClicked()
+        private void OnBoosterButtonClicked(BoosterType boosterType)
         {
-            board.ShuffleBoard();
-        }
-
-        private void OnHammerBoosterButtonClicked()
-        {
-            board.ActivateHammerBooster();
-        }
-
-        private void OnHandBoosterButtonClicked()
-        {
-            board.ActivateHandBooster();
+            BoosterButtonClicked?.Invoke(boosterType);
         }
 
         private void OnCoinsCreated(IReadOnlyList<int> tiers)

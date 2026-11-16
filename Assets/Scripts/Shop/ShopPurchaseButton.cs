@@ -82,7 +82,7 @@ namespace Shop
             {
                 var reward = GetProductReward();
                 var collectibleModel = SavedDataService.GetModel<CollectibleModel>();
-                collectibleModel.TotalCoins += reward.Coins;
+                collectibleModel.TotalGolds += reward.Coins;
                 var shopRewardData = new ShopRewardData
                 {
                     CoinReward = reward.Coins,

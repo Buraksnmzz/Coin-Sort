@@ -48,10 +48,10 @@ namespace Shop
                 var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
                 _soundService.PlaySound(ClipName.ShopPurchase);
                 _hapticService.HapticLow();
-                collectibleModel.TotalCoins += configModel.shopCoinVideoReward;
+                collectibleModel.TotalGolds += configModel.shopCoinVideoReward;
                 _savedDataService.SaveData(collectibleModel);
                 _eventDispatcherService.Dispatch(new CoinChangedSignal());
-                View.PlayCoinFly(collectibleModel.TotalCoins, View.rewardedVideoButton.transform);
+                View.PlayCoinFly(collectibleModel.TotalGolds, View.rewardedVideoButton.transform);
             }
         }
 
@@ -59,7 +59,7 @@ namespace Shop
         {
             base.ViewShown();
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
-            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalCoins);
+            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
 
         public override void ViewHidden()
@@ -87,7 +87,7 @@ namespace Shop
 
         private void OnCoinChanged(CoinChangedSignal _)
         {
-            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalCoins);
+            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
 
         private void OnRewardGiven(RewardGivenSignal rewardGivenSignal)
@@ -99,7 +99,7 @@ namespace Shop
 
         private void OnShopRewardClosed(ShopRewardClosedSignal shopRewardClosedSignal)
         {
-            View.PlayCoinFly(_savedDataService.GetModel<CollectibleModel>().TotalCoins, _buttonTransform);
+            View.PlayCoinFly(_savedDataService.GetModel<CollectibleModel>().TotalGolds, _buttonTransform);
         }
     }
 }

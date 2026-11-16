@@ -35,7 +35,7 @@ namespace DailyChallenge
             var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
             _rewardCoins = remoteConfigModel.completeMonthCoinReward;
             View.SetCoinWonAmount(_rewardCoins);
-            View.SetCoinCount(collectibleModel.TotalCoins);
+            View.SetCoinCount(collectibleModel.TotalGolds);
             View.SetButtonsInteractable(true);
         }
 
@@ -63,7 +63,7 @@ namespace DailyChallenge
 
         private void OnCoinChanged(CoinChangedSignal _)
         {
-            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalCoins);
+            View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
 
         private void OnClaimClicked()
@@ -95,10 +95,10 @@ namespace DailyChallenge
         {
             View.SetButtonsInteractable(false);
             var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
-            collectibleModel.TotalCoins += amount;
+            collectibleModel.TotalGolds += amount;
             _savedDataService.SaveData(collectibleModel);
             _eventDispatcherService.Dispatch(new CoinChangedSignal());
-            View.PlayCoinAnimation(collectibleModel.TotalCoins, OnCoinFlyCompleted);
+            View.PlayCoinAnimation(collectibleModel.TotalGolds, OnCoinFlyCompleted);
         }
 
         private void OnCoinFlyCompleted()

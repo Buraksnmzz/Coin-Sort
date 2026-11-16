@@ -35,6 +35,7 @@ namespace Gameplay
         }
 
         [SerializeField] private Slot[] slots;
+        [SerializeField] private BoardConfig boardConfig;
         [SerializeField] private CoinBase coinPrefab;
         [SerializeField] private CoinSpriteConfig coinSpriteConfig;
         [SerializeField] private Transform selectedCoinParent;
@@ -58,12 +59,15 @@ namespace Gameplay
         private HardnessDealConfig _dynamicDifficultyDealConfig;
         private float _dynamicDifficultyValue;
         private BoosterMode _boosterMode;
+        private Coroutine _rentalCoroutine;
+        private Slot _rentedSlot;
 
         public event System.Action<IReadOnlyList<int>> CoinsCreated;
         public event System.Action<Slot> HammerTargetSelected;
         public event System.Action<int, int> HighestTierCoinsDestroyed;
         public event System.Action<BoardState> BoardStateChanged;
         public event System.Action<DealStrategyType> DealExecuted;
+        public event System.Action<SlotState, Slot> LockedSlotClicked;
 
         public int HighestTier => GetHighestTier();
 
@@ -98,6 +102,12 @@ namespace Gameplay
 
         public void Initialize(BoardState boardState)
         {
+            if (_rentalCoroutine != null)
+            {
+                StopCoroutine(_rentalCoroutine);
+                _rentalCoroutine = null;
+            }
+            _rentedSlot = null;
             ResetSelection();
             _boardState = boardState;
             _currentMaxTier = 0;
@@ -134,8 +144,19 @@ namespace Gameplay
 
         private void OnSlotClicked(Slot slot)
         {
-            if (_isAnimating || !slot.IsUnlocked)
+            if (_isAnimating)
             {
+                return;
+            }
+
+            if (!slot.IsUnlocked)
+            {
+                var slotIndex = System.Array.IndexOf(slots, slot);
+                var slotState = _boardState.Slots[slotIndex];
+                if (slotState.Type == SlotType.Unlockable || slotState.Type == SlotType.Rentable)
+                {
+                    LockedSlotClicked?.Invoke(slotState, slot);
+                }
                 return;
             }
 
@@ -1757,6 +1778,7 @@ namespace Gameplay
                     UpdateSlotType(slotIndex, SlotType.Unlocked, slotState.UnlockCoinCost);
                     hasUnlockedSlot = true;
                 }
+
             }
 
             if (hasUnlockedSlot)
@@ -1764,6 +1786,56 @@ namespace Gameplay
                 SetNextLockedSlotUnlockable();
                 BoardStateChanged?.Invoke(CreateBoardState());
             }
+        }
+
+        public void UnlockSlot(Slot slot)
+        {
+            var slotIndex = System.Array.IndexOf(slots, slot);
+            var slotState = _boardState.Slots[slotIndex];
+            if (slotState.Type != SlotType.Unlockable)
+            {
+                return;
+            }
+
+            slot.Unlock();
+            UpdateSlotType(slotIndex, SlotType.Unlocked, slotState.UnlockCoinCost);
+            SetNextLockedSlotUnlockable();
+            BoardStateChanged?.Invoke(CreateBoardState());
+        }
+
+        public void RentSlot(Slot slot)
+        {
+            var slotIndex = System.Array.IndexOf(slots, slot);
+            if (_boardState.Slots[slotIndex].Type != SlotType.Rentable || slot.IsUnlocked)
+            {
+                return;
+            }
+
+            slot.Unlock();
+            _rentedSlot = slot;
+            slot.SetRentalRemainingSeconds(boardConfig.RentableSlotDurationSeconds);
+            _rentalCoroutine = StartCoroutine(ExpireRental(boardConfig.RentableSlotDurationSeconds));
+        }
+
+        private IEnumerator ExpireRental(int durationSeconds)
+        {
+            var remainingSeconds = (float)durationSeconds;
+            while (remainingSeconds > 0f)
+            {
+                yield return null;
+                remainingSeconds -= Time.unscaledDeltaTime;
+                _rentedSlot.SetRentalRemainingSeconds(Mathf.CeilToInt(Mathf.Max(remainingSeconds, 0f)));
+            }
+
+            while (_rentedSlot.CoinCount > 0 || _isAnimating || _selectedSlot == _rentedSlot)
+            {
+                yield return null;
+            }
+
+            _rentedSlot.SetRentable();
+            _rentedSlot = null;
+            _rentalCoroutine = null;
+            BoardStateChanged?.Invoke(CreateBoardState());
         }
 
         private void SetNextLockedSlotUnlockable()

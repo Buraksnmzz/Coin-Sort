@@ -1,8 +1,11 @@
 using Collectible;
+using Booster;
 using Core.Scripts.Services;
+using DailyReward;
 using General;
 using Gameplay;
 using IAP;
+using Lives;
 using UnityEngine;
 using RemoteConfig;
 using SavedData;
@@ -66,8 +69,11 @@ public class Installer : MonoBehaviour
         ServiceLocator.Register<IUIService>(new UIService(uiRoot));
         ServiceLocator.Register<ISnapshotService>(new SnapshotService());
         ServiceLocator.Register<ICollectibleService>(new CollectibleService());
+        ServiceLocator.Register<IBoosterService>(new BoosterService());
         ServiceLocator.Register<IIAPService>(new IAPService());
         ServiceLocator.Register<IAdsService>(new AdsService());
+        ServiceLocator.Register<IDailyRewardService>(new DailyRewardService());
+        ServiceLocator.Register<ILivesService>(new LivesService());
         ServiceLocator.Register<IBoardGenerationService>(new BoardGenerationService());
         ServiceLocator.Register<ILevelProgressService>(new LevelProgressService());
         ServiceLocator.Register<IDynamicDifficultyService>(new DynamicDifficultyService());
