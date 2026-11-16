@@ -14,6 +14,8 @@ namespace Gameplay
         [SerializeField] private GameObject rainbowVisual;
         [SerializeField] private GameObject stickyVisual;
         [SerializeField] private GameObject icedVisual;
+        [SerializeField] private GameObject rewardedVisual;
+        [SerializeField] private Image rewardedTimerFillImage;
         [SerializeField] private TextMeshProUGUI tierText;
         [SerializeField] private TextMeshProUGUI icedCountdownText;
         [SerializeField] private LayoutElement _layoutElement;
@@ -38,7 +40,25 @@ namespace Gameplay
             rainbowVisual.SetActive(coinState.Type == CoinType.Rainbow);
             stickyVisual.SetActive(coinState.Type == CoinType.Sticky);
             icedVisual.SetActive(coinState.Type == CoinType.Iced);
+            rewardedVisual.SetActive(coinState.Type == CoinType.Rewarded);
             icedCountdownText.SetText("{0}", IcedCountdown);
+        }
+
+        public void SetRewardedVisual(bool visible)
+        {
+            rewardedVisual.SetActive(visible);
+            rewardedTimerFillImage.fillAmount = 1f;
+        }
+
+        public void SetRewardedTimeRemaining(float fraction)
+        {
+            rewardedTimerFillImage.fillAmount = fraction;
+        }
+
+        public void UnwrapRewarded()
+        {
+            Type = CoinType.Standard;
+            rewardedVisual.SetActive(false);
         }
 
         public void RevealHidden()

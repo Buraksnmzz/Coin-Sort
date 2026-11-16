@@ -26,6 +26,7 @@ namespace Gameplay
         private IUIService _uiService;
         private ILivesService _livesService;
         private IBoosterService _boosterService;
+        private IAdsService _adsService;
         private int _currentBoardIndex;
         private BoardState _levelStartSnapshot;
         private Slot _rentSlot;
@@ -42,6 +43,7 @@ namespace Gameplay
             _uiService = ServiceLocator.GetService<IUIService>();
             _livesService = ServiceLocator.GetService<ILivesService>();
             _boosterService = ServiceLocator.GetService<IBoosterService>();
+            _adsService = ServiceLocator.GetService<IAdsService>();
             _currentBoardIndex = _levelProgressService.GetBoardIndex();
 
             View.NextBoardButtonClicked += OnNextBoardButtonClicked;
@@ -58,6 +60,7 @@ namespace Gameplay
             View.BoardStateChanged += OnBoardStateChanged;
             View.BoosterButtonClicked += OnBoosterButtonClicked;
             View.LockedSlotClicked += OnLockedSlotClicked;
+            View.RewardedCoinClicked += OnRewardedCoinClicked;
             _eventDispatcherService.AddListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.AddListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
@@ -118,6 +121,7 @@ namespace Gameplay
             View.BoardStateChanged -= OnBoardStateChanged;
             View.BoosterButtonClicked -= OnBoosterButtonClicked;
             View.LockedSlotClicked -= OnLockedSlotClicked;
+            View.RewardedCoinClicked -= OnRewardedCoinClicked;
             _eventDispatcherService.RemoveListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.RemoveListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.RemoveListener<CoinChangedSignal>(OnCoinChanged);
@@ -167,6 +171,7 @@ namespace Gameplay
             var generatedBoardState = _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel);
             var boardState = _levelProgressService.RestoreBoardState(generatedBoardState);
             View.SetBoard(boardState);
+            View.SetRewardedCoinLevel(_levelProgressService.CurrentLevel);
             var isNewBoard = _levelProgressService.InitializeBoard(_currentBoardIndex, View.GetHighestBoardTier());
 
             if (isNewBoard)
@@ -185,6 +190,21 @@ namespace Gameplay
         private void OnBoardStateChanged(BoardState boardState)
         {
             _levelProgressService.SaveBoardState(boardState);
+        }
+
+        private void OnRewardedCoinClicked()
+        {
+            _adsService.GetReward(success =>
+            {
+                if (!success)
+                {
+                    View.CancelRewardedCoinClaim();
+                    return;
+                }
+
+                _dynamicDifficultyService.RegisterRewardedCoinClaimed();
+                View.ClaimRewardedCoin();
+            });
         }
 
         private void OnLockedSlotClicked(SlotState slotState, Slot slot)
@@ -283,6 +303,7 @@ namespace Gameplay
             _levelProgressService.RegisterHighestTierCoinsDestroyed(tier, count);
             _dynamicDifficultyService.RegisterProgress(_levelProgressService.Progress);
             View.SetLevel(_levelProgressService.CurrentLevel, _levelProgressService.Progress);
+            View.SetRewardedCoinLevel(_levelProgressService.CurrentLevel);
             RefreshBoosterStates();
             _levelProgressService.Flush();
         }
@@ -338,6 +359,7 @@ namespace Gameplay
             _dynamicDifficultyService.RegisterLoss();
             _levelProgressService.ResetLevelProgress();
             View.SetBoard(CloneBoardState(_levelStartSnapshot));
+            View.SetRewardedCoinLevel(_levelProgressService.CurrentLevel);
             _levelProgressService.SaveBoardState(View.GetCurrentBoardState());
             View.SetLevel(_levelProgressService.CurrentLevel, _levelProgressService.Progress);
             _dynamicDifficultyService.BeginAttempt();

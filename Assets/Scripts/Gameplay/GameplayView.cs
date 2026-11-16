@@ -54,6 +54,7 @@ namespace Gameplay
         public event Action<BoardState> BoardStateChanged;
         public event Action<BoosterType> BoosterButtonClicked;
         public event Action<SlotState, Slot> LockedSlotClicked;
+        public event Action RewardedCoinClicked;
 
         private void Start()
         {
@@ -142,7 +143,29 @@ namespace Gameplay
             board.HammerTargetSelected += PlayHammerAnimation;
             board.LockedSlotClicked -= OnLockedSlotClicked;
             board.LockedSlotClicked += OnLockedSlotClicked;
+            board.RewardedCoinClicked -= OnRewardedCoinClicked;
+            board.RewardedCoinClicked += OnRewardedCoinClicked;
             board.Initialize(boardState);
+        }
+
+        public void SetRewardedCoinLevel(int level)
+        {
+            board.SetRewardedCoinLevel(level);
+        }
+
+        public void ClaimRewardedCoin()
+        {
+            board.ClaimRewardedCoin();
+        }
+
+        public void CancelRewardedCoinClaim()
+        {
+            board.CancelRewardedCoinClaim();
+        }
+
+        private void OnRewardedCoinClicked()
+        {
+            RewardedCoinClicked?.Invoke();
         }
 
         public void UnlockSlot(Slot slot)

@@ -6,6 +6,7 @@ namespace Gameplay
         Hidden,
         Rainbow,
         Sticky,
-        Iced
+        Iced,
+        Rewarded
     }
 }

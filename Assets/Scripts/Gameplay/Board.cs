@@ -12,6 +12,10 @@ namespace Gameplay
     public class Board : MonoBehaviour
     {
         private const int MergeStackSize = 10;
+        private const int MinimumRewardedStackSize = 7;
+        private const int RewardedUnlockLevel = 5;
+        private const float RewardedCooldownSeconds = 180f;
+        private const float RewardedLifetimeSeconds = 20f;
         private const float HardDealHardness = 1f;
         private const float AutoMergeDealValue = 0.5f;
         private const int MaximumAutoMergeCandidates = 4;
@@ -61,6 +65,12 @@ namespace Gameplay
         private BoosterMode _boosterMode;
         private Coroutine _rentalCoroutine;
         private Slot _rentedSlot;
+        private Slot _rewardedSlot;
+        private int _rewardedPackSize;
+        private float _rewardedSpawnTime = float.NegativeInfinity;
+        private float _rewardedRemainingSeconds;
+        private int _rewardedCoinLevel;
+        private bool _rewardedClaimPending;
 
         public event System.Action<IReadOnlyList<int>> CoinsCreated;
         public event System.Action<Slot> HammerTargetSelected;
@@ -68,8 +78,55 @@ namespace Gameplay
         public event System.Action<BoardState> BoardStateChanged;
         public event System.Action<DealStrategyType> DealExecuted;
         public event System.Action<SlotState, Slot> LockedSlotClicked;
+        public event System.Action RewardedCoinClicked;
 
         public int HighestTier => GetHighestTier();
+
+        private void Update()
+        {
+            if (_rewardedSlot == null || _rewardedClaimPending)
+            {
+                return;
+            }
+
+            _rewardedRemainingSeconds -= Time.deltaTime;
+            if (_rewardedRemainingSeconds <= 0f)
+            {
+                RemoveRewardedPack();
+                BoardStateChanged?.Invoke(CreateBoardState());
+                return;
+            }
+
+            _rewardedSlot.GetCoin(_rewardedSlot.CoinCount - 1)
+                .SetRewardedTimeRemaining(_rewardedRemainingSeconds / RewardedLifetimeSeconds);
+        }
+
+        public void SetRewardedCoinLevel(int level)
+        {
+            _rewardedCoinLevel = level;
+        }
+
+        public void CancelRewardedCoinClaim()
+        {
+            _rewardedClaimPending = false;
+        }
+
+        public void ClaimRewardedCoin()
+        {
+            var slot = _rewardedSlot;
+            _rewardedClaimPending = false;
+            _rewardedSlot = null;
+            for (var index = slot.CoinCount - _rewardedPackSize; index < slot.CoinCount; index++)
+            {
+                slot.GetCoin(index).UnwrapRewarded();
+            }
+            _rewardedPackSize = 0;
+
+            var upgradedTiers = TryMergeTargetStack(slot);
+            UpdateRetiredCoins();
+            BoardStateChanged?.Invoke(CreateBoardState());
+            CoinsCreated?.Invoke(upgradedTiers);
+        }
 
         public void StartAutoPlay()
         {
@@ -108,6 +165,9 @@ namespace Gameplay
                 _rentalCoroutine = null;
             }
             _rentedSlot = null;
+            _rewardedSlot = null;
+            _rewardedPackSize = 0;
+            _rewardedClaimPending = false;
             ResetSelection();
             _boardState = boardState;
             _currentMaxTier = 0;
@@ -125,6 +185,19 @@ namespace Gameplay
                 {
                     var coin = Instantiate(coinPrefab, slot.GetNextCoinParent());
                     coin.Initialize(coinState, coinSpriteConfig);
+                }
+
+                if (slot.CoinCount > 0 && slot.GetCoin(slot.CoinCount - 1).Type == CoinType.Rewarded)
+                {
+                    _rewardedSlot = slot;
+                    for (var index = slot.CoinCount - 1;
+                         index >= 0 && slot.GetCoin(index).Type == CoinType.Rewarded;
+                         index--)
+                    {
+                        _rewardedPackSize++;
+                    }
+                    slot.GetCoin(slot.CoinCount - 1).SetRewardedVisual(true);
+                    _rewardedRemainingSeconds = RewardedLifetimeSeconds;
                 }
             }
 
@@ -144,7 +217,7 @@ namespace Gameplay
 
         private void OnSlotClicked(Slot slot)
         {
-            if (_isAnimating)
+            if (_isAnimating || _rewardedClaimPending)
             {
                 return;
             }
@@ -166,6 +239,16 @@ namespace Gameplay
                 return;
             }
 
+            if (slot == _rewardedSlot && _selectedSlot == null)
+            {
+                if (!_rewardedClaimPending)
+                {
+                    _rewardedClaimPending = true;
+                    RewardedCoinClicked?.Invoke();
+                }
+                return;
+            }
+
             if (_selectedSlot == null)
             {
                 SelectTopStack(slot);
@@ -179,11 +262,16 @@ namespace Gameplay
                 return;
             }
 
-            if (slot.CoinCount >= slotCapacity || (!CanTransferTo(slot) && _boosterMode != BoosterMode.Hand))
+            if (slot != _rewardedSlot &&
+                (slot.CoinCount >= slotCapacity || (!CanTransferTo(slot) && _boosterMode != BoosterMode.Hand)))
             {
                 return;
             }
 
+            if (slot == _rewardedSlot)
+            {
+                RemoveRewardedPack();
+            }
             TransferSelectedCoins(slot);
         }
 
@@ -288,6 +376,10 @@ namespace Gameplay
             }
 
             var topCoin = slot.GetCoin(slot.CoinCount - 1);
+            if (topCoin.Type == CoinType.Rewarded)
+            {
+                return;
+            }
             if (topCoin.Type == CoinType.Iced)
             {
                 return;
@@ -349,7 +441,7 @@ namespace Gameplay
 
             foreach (var sourceSlot in slots)
             {
-                if (!sourceSlot.IsUnlocked || sourceSlot.CoinCount == 0)
+                if (!sourceSlot.IsUnlocked || sourceSlot.CoinCount == 0 || sourceSlot == _rewardedSlot)
                 {
                     continue;
                 }
@@ -363,7 +455,8 @@ namespace Gameplay
 
                 foreach (var targetSlot in slots)
                 {
-                    if (sourceSlot == targetSlot || !targetSlot.IsUnlocked || targetSlot.CoinCount >= slotCapacity)
+                    if (sourceSlot == targetSlot || !targetSlot.IsUnlocked ||
+                        (targetSlot.CoinCount >= slotCapacity && targetSlot != _rewardedSlot))
                     {
                         continue;
                     }
@@ -378,7 +471,8 @@ namespace Gameplay
                         continue;
                     }
 
-                    if (sourceSlot.GetCoin(sourceSlot.CoinCount - 1).Type == CoinType.Rainbow ||
+                    if (targetSlot == _rewardedSlot ||
+                        sourceSlot.GetCoin(sourceSlot.CoinCount - 1).Type == CoinType.Rainbow ||
                         targetSlot.CoinCount == 0 ||
                         targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier == sourceTopTier)
                     {
@@ -560,6 +654,7 @@ namespace Gameplay
                 BoardStateChanged?.Invoke(CreateBoardState());
 
                 CoinsCreated?.Invoke(createdTiers);
+                TrySpawnRewardedPack();
             });
         }
 
@@ -597,6 +692,11 @@ namespace Gameplay
 
             sequence.OnComplete(() =>
             {
+                if (slot == _rewardedSlot)
+                {
+                    _rewardedSlot = null;
+                    _rewardedClaimPending = false;
+                }
                 foreach (var coin in coins)
                 {
                     coin.gameObject.SetActive(false);
@@ -692,7 +792,7 @@ namespace Gameplay
 
         private void ExecuteDealStrategy(IDealStrategy strategy)
         {
-            if (_isAnimating)
+            if (_isAnimating || _rewardedClaimPending)
             {
                 return;
             }
@@ -884,6 +984,14 @@ namespace Gameplay
 
         private void ExecuteDeal(List<DealStack> stacks)
         {
+            foreach (var stack in stacks)
+            {
+                if (stack.TargetSlot == _rewardedSlot)
+                {
+                    RemoveRewardedPack();
+                }
+            }
+
             var initialCoinCounts = new Dictionary<Slot, int>();
 
             foreach (var slot in slots)
@@ -919,6 +1027,78 @@ namespace Gameplay
             UpdateRetiredCoins();
             BoardStateChanged?.Invoke(CreateBoardState());
             CoinsCreated?.Invoke(upgradedTiers);
+            TrySpawnRewardedPack();
+        }
+
+        private void TrySpawnRewardedPack()
+        {
+            if (_rewardedCoinLevel < RewardedUnlockLevel || _rewardedSlot != null ||
+                Time.time - _rewardedSpawnTime < RewardedCooldownSeconds)
+            {
+                return;
+            }
+
+            var highestTier = 0;
+            foreach (var slot in slots)
+            {
+                if (!slot.IsUnlocked || _boardState.Slots[System.Array.IndexOf(slots, slot)].Type != SlotType.Unlocked)
+                {
+                    continue;
+                }
+
+                for (var index = 0; index < slot.CoinCount; index++)
+                {
+                    if (slot.GetCoin(index).Type == CoinType.Standard)
+                    {
+                        highestTier = Mathf.Max(highestTier, slot.GetCoin(index).Tier);
+                    }
+                }
+            }
+
+            foreach (var slot in slots)
+            {
+                if (!slot.IsUnlocked || _boardState.Slots[System.Array.IndexOf(slots, slot)].Type != SlotType.Unlocked ||
+                    slot.CoinCount < MinimumRewardedStackSize || slot.CoinCount >= slotCapacity)
+                {
+                    continue;
+                }
+
+                var topCount = GetTopStackCount(slot);
+                if (topCount != slot.CoinCount ||
+                    slot.GetCoin(slot.CoinCount - 1).Tier < highestTier - 1)
+                {
+                    continue;
+                }
+
+                var tier = slot.GetCoin(slot.CoinCount - 1).Tier;
+                _rewardedPackSize = slotCapacity - slot.CoinCount;
+                for (var index = 0; index < _rewardedPackSize; index++)
+                {
+                    var coin = Instantiate(coinPrefab, slot.GetNextCoinParent());
+                    coin.Initialize(new CoinState(tier, CoinType.Rewarded), coinSpriteConfig);
+                    coin.SetRewardedVisual(index == _rewardedPackSize - 1);
+                }
+
+                _rewardedSlot = slot;
+                _rewardedRemainingSeconds = RewardedLifetimeSeconds;
+                _rewardedSpawnTime = Time.time;
+                BoardStateChanged?.Invoke(CreateBoardState());
+                return;
+            }
+        }
+
+        private void RemoveRewardedPack()
+        {
+            var slot = _rewardedSlot;
+            _rewardedSlot = null;
+            _rewardedClaimPending = false;
+            for (var index = 0; index < _rewardedPackSize; index++)
+            {
+                var coin = slot.GetCoin(slot.CoinCount - 1);
+                coin.transform.SetParent(null);
+                Destroy(coin.gameObject);
+            }
+            _rewardedPackSize = 0;
         }
 
         private void RevealTopHiddenCoins(Slot slot)
@@ -1380,6 +1560,10 @@ namespace Gameplay
 
             StopAutoPlay();
             ResetSelection();
+            if (_rewardedSlot != null)
+            {
+                RemoveRewardedPack();
+            }
 
             var shuffledSlots = new List<List<CoinState>>(slots.Length);
             var obstacleGroups = new List<List<CoinState>>();
@@ -1727,7 +1911,7 @@ namespace Gameplay
         {
             foreach (var sourceSlot in slots)
             {
-                if (!sourceSlot.IsUnlocked || sourceSlot.CoinCount == 0)
+                if (!sourceSlot.IsUnlocked || sourceSlot.CoinCount == 0 || sourceSlot == _rewardedSlot)
                 {
                     continue;
                 }
@@ -1740,12 +1924,14 @@ namespace Gameplay
 
                 foreach (var targetSlot in slots)
                 {
-                    if (sourceSlot == targetSlot || !targetSlot.IsUnlocked || targetSlot.CoinCount >= slotCapacity)
+                    if (sourceSlot == targetSlot || !targetSlot.IsUnlocked ||
+                        (targetSlot.CoinCount >= slotCapacity && targetSlot != _rewardedSlot))
                     {
                         continue;
                     }
 
-                    if (sourceSlot.GetCoin(sourceSlot.CoinCount - 1).Type != CoinType.Sticky && (targetSlot.CoinCount == 0 ||
+                    if (targetSlot == _rewardedSlot ||
+                        sourceSlot.GetCoin(sourceSlot.CoinCount - 1).Type != CoinType.Sticky && (targetSlot.CoinCount == 0 ||
                         targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier == sourceTopTier)
                     || sourceSlot.GetCoin(sourceSlot.CoinCount - 1).Type == CoinType.Sticky && targetSlot.CoinCount > 0 && targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier == sourceTopTier)
                     {

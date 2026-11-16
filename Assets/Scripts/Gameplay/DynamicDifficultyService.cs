@@ -13,6 +13,7 @@ namespace Gameplay
         private const float MinimumStartingDifficultyAfterBreak = 0.35f;
         private const float EarlyWinProgressThreshold = 0.5f;
         private const float FlawlessWinIncrease = 0.03f;
+        private const float StandardWinIncrease = 0.02f;
         private const float EasyPhaseWinMultiplier = 0.1f;
         private const float ConsecutiveLossDecrease = 0.05f;
         private const float ExtendedConsecutiveLossDecrease = 0.08f;
@@ -34,6 +35,7 @@ namespace Gameplay
         private readonly LevelProgressModel _progressModel;
         private readonly RemoteConfigModel _remoteConfigModel;
         private bool _isCurrentAttemptActive;
+        private bool _rewardedCoinClaimed;
 
         public bool IsActive => _remoteConfigModel.isDdaActive &&
                                 _levelProgressService.CurrentLevel >= _remoteConfigModel.ddaStartLevel;
@@ -75,6 +77,7 @@ namespace Gameplay
             EnsureInitialized();
             ApplyBreakReturnDecrease();
             _isCurrentAttemptActive = true;
+            _rewardedCoinClaimed = false;
             _progressModel.DdaEarlyWinIncreaseApplied = false;
             _progressModel.DdaEarlyWinIncreaseAmount = 0f;
             Save();
@@ -128,6 +131,23 @@ namespace Gameplay
             UpdateObstacleStageForWin();
             _isCurrentAttemptActive = false;
             Save();
+        }
+
+        public void RegisterRewardedCoinClaimed()
+        {
+            if (!_isCurrentAttemptActive || _rewardedCoinClaimed)
+            {
+                return;
+            }
+
+            _rewardedCoinClaimed = true;
+            if (_progressModel.DdaEarlyWinIncreaseApplied)
+            {
+                var correctedIncrease = GetWinIncrease();
+                AdjustDifficulty(correctedIncrease - _progressModel.DdaEarlyWinIncreaseAmount);
+                _progressModel.DdaEarlyWinIncreaseAmount = correctedIncrease;
+                Save();
+            }
         }
 
         public void RegisterLoss()
@@ -255,7 +275,8 @@ namespace Gameplay
                     MaximumStepUpMultiplier,
                     1f + StepUpPerBoard * (resolvedBoardIndex - FirstStepUpBoard + 1));
             var easyPhaseMultiplier = _progressModel.DdaEasyPhaseActive ? EasyPhaseWinMultiplier : 1f;
-            return FlawlessWinIncrease * stepUpMultiplier * easyPhaseMultiplier;
+            return (_rewardedCoinClaimed ? StandardWinIncrease : FlawlessWinIncrease) *
+                   stepUpMultiplier * easyPhaseMultiplier;
         }
 
         private void ApplyBreakReturnDecrease()
