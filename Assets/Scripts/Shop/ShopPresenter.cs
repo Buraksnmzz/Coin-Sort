@@ -1,3 +1,4 @@
+using System;
 using Collectible;
 using General;
 using General.EventDispatcher;
@@ -15,7 +16,9 @@ namespace Shop
         IEventDispatcherService _eventDispatcherService;
         ISoundService _soundService;
         IHapticService _hapticService;
-        private Transform _buttonTransform;
+        private ProgressiveOfferService _progressiveOfferService;
+        private string _currentOfferProductId;
+        private long _lastOfferRefreshSecond = -1;
 
         protected override void OnInitialize()
         {
@@ -26,6 +29,9 @@ namespace Shop
             _eventDispatcherService.AddListener<RewardGivenSignal>(OnRewardGiven);
             _eventDispatcherService.AddListener<ShopRewardClosedSignal>(OnShopRewardClosed);
             _hapticService = ServiceLocator.GetService<IHapticService>();
+            _progressiveOfferService = new ProgressiveOfferService();
+            View.ProgressiveOfferPurchased += OnProgressiveOfferPurchased;
+            View.OfferRefreshRequested += OnOfferRefreshRequested;
         }
 
         private void OnShopRewardClosed(ShopRewardClosedSignal shopRewardClosedSignal)
@@ -36,7 +42,8 @@ namespace Shop
                 return;
             }
 
-            View.PlayCoinFly(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
+            View.PlayCoinFly(_savedDataService.GetModel<CollectibleModel>().TotalGolds,
+                shopRewardClosedSignal.PurchaseButtonTransform);
         }
 
         private void OnRewardGiven(RewardGivenSignal rewardGivenSignal)
@@ -50,6 +57,7 @@ namespace Shop
             base.ViewShown();
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
+            RefreshProgressiveOffer();
             YoogoLabManager.HideBanner();
         }
 
@@ -63,6 +71,8 @@ namespace Shop
 
         public override void Cleanup()
         {
+            View.ProgressiveOfferPurchased -= OnProgressiveOfferPurchased;
+            View.OfferRefreshRequested -= OnOfferRefreshRequested;
             if (_eventDispatcherService != null)
             {
                 _eventDispatcherService.RemoveListener<RewardGivenSignal>(OnRewardGiven);
@@ -76,6 +86,34 @@ namespace Shop
         private void OnCoinChanged(CoinChangedSignal _)
         {
             View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
+        }
+
+        private void RefreshProgressiveOffer()
+        {
+            _currentOfferProductId = _progressiveOfferService.TryGetAvailableOffer(out var productId, out _)
+                ? productId
+                : null;
+            View.SetCurrentOffer(_currentOfferProductId);
+        }
+
+        private void OnProgressiveOfferPurchased()
+        {
+            _progressiveOfferService.RecordPurchase(_currentOfferProductId);
+            RefreshProgressiveOffer();
+        }
+
+        private void OnOfferRefreshRequested()
+        {
+            var currentSecond = DateTime.Now.Ticks / TimeSpan.TicksPerSecond;
+            if (currentSecond == _lastOfferRefreshSecond)
+                return;
+
+            _lastOfferRefreshSecond = currentSecond;
+            var productId = _progressiveOfferService.TryGetAvailableOffer(out var availableProductId, out _)
+                ? availableProductId
+                : null;
+            if (_currentOfferProductId != productId)
+                RefreshProgressiveOffer();
         }
     }
 }

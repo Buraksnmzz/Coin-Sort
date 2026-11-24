@@ -10,9 +10,14 @@ namespace Shop
         [SerializeField] private GameObject packReward;
         [SerializeField] private GameObject noAdsReward;
         [SerializeField] private GameObject coinReward;
+        [SerializeField] TextMeshProUGUI packFanAmountText;
+        [SerializeField] TextMeshProUGUI packHandAmountText;
+        [SerializeField] TextMeshProUGUI packHammerAmountText;
         [SerializeField] TextMeshProUGUI packCoinAmountText;
+        [SerializeField] TextMeshProUGUI packLivesAmountText;
         [SerializeField] TextMeshProUGUI coinOnlyAmountText;
         [SerializeField] Button okButton;
+        [SerializeField] GameObject packNoAdsObject;
         
         public event Action OkClicked;
 
@@ -38,10 +43,15 @@ namespace Shop
             noAdsReward.SetActive(true);
         }
 
-        public void ShowPack(int dataCoinReward)
+        public void ShowPack(int dataCoinReward, int fanReward, int  handReward, int hammerReward, int livesReward, bool isNoAds)
         {
             packReward.SetActive(true);
             packCoinAmountText.text = dataCoinReward.ToString();
+            packFanAmountText.text = fanReward.ToString();
+            packHandAmountText.text = handReward.ToString();
+            packHammerAmountText.text = hammerReward.ToString();
+            packLivesAmountText.text = livesReward.ToString();
+            packNoAdsObject.SetActive(isNoAds);
         }
 
         public void ShowCoin(int dataCoinReward)

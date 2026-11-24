@@ -16,11 +16,20 @@ namespace Gameplay
         private const int RewardedUnlockLevel = 5;
         private const float RewardedCooldownSeconds = 180f;
         private const float RewardedLifetimeSeconds = 20f;
+        private const float RewardedSpawnScale = 3f;
         private const float HardDealHardness = 1f;
         private const float AutoMergeDealValue = 0.5f;
         private const int MaximumAutoMergeCandidates = 4;
         private const float ShuffleCoinDelay = 0.01f;
         private const float ShuffleScaleDuration = 0.2f;
+        private const float TransferCoinDelay = 0.025f;
+        private const float MergePunchDelay = 0.05f;
+        private const float MergeMoveDelay = 0.015f;
+        private const float MergeMoveDuration = 0.4f;
+        private const float MergePunchDuration = 0.15f;
+        private const float MergeScaleDownDuration = 0.1f;
+        private const float MergeScaleUpDuration = 0.2f;
+        private static readonly Vector3 MergePunchScale = new Vector3(0.2f, 0.2f, 0f);
 
         private enum AutoPlayDealMode
         {
@@ -43,18 +52,41 @@ namespace Gameplay
         [SerializeField] private CoinBase coinPrefab;
         [SerializeField] private CoinSpriteConfig coinSpriteConfig;
         [SerializeField] private Transform selectedCoinParent;
+        [SerializeField] private RectTransform dealCoinSpawnPoint;
+        [SerializeField] private RectTransform rewardedCoinSpawnPoint;
+        private readonly float _rewardedCoinScaleUpDuration = 0.4f;
+        private readonly float _rewardedCoinMoveDuration = 0.6f;
+        [SerializeField] private XpFlyAnimator xpFlyAnimator;
         [SerializeField] private int slotCapacity = 10;
         [SerializeField] private AutoPlayDealMode autoPlayDealMode;
-        private float selectionLiftOffset = 10f;
-        private float selectionAnimationDuration = 0.2f;
-        private float transferAnimationDuration = 0.35f;
+        private readonly float _selectionSquashDuration = 0.1f;
+        private readonly float _selectionStretchDuration = 0.25f;
+        private readonly float _selectionAnimationDuration = 0.4f;
+        private readonly float _selectionSettleDuration = 0.1f;
+        private readonly float _selectionCoinLiftDelay = 0.02f;
+        private readonly Vector2 _selectionSquashScale = new Vector2(1.16f, 0.9f);
+        private readonly Vector2 _selectionStretchScale = new Vector2(0.86f, 1.16f);
+        private readonly float _selectionLiftOffset = 5f;
+        private readonly float _transferAnimationDuration = 0.3f;
 
         private readonly List<CoinBase> _selectedCoins = new List<CoinBase>();
+        private readonly List<DealtCoin> _dealtCoins = new List<DealtCoin>();
+        private readonly List<CoinBase> _rewardedSpawnCoins = new List<CoinBase>();
+        private readonly Dictionary<Slot, Sequence> _slotAnimations = new Dictionary<Slot, Sequence>();
+        private readonly Dictionary<Slot, Sequence> _returnAnimations = new Dictionary<Slot, Sequence>();
+        private readonly Dictionary<Slot, List<CoinBase>> _transferringCoins = new Dictionary<Slot, List<CoinBase>>();
+        private readonly Dictionary<Slot, List<CoinState>> _mergingCoinStates = new Dictionary<Slot, List<CoinState>>();
+        private readonly List<int> _pendingCreatedTiers = new List<int>();
         private readonly HashSet<int> _completedObstacleUnlockLevels = new HashSet<int>();
         private readonly ObstacleDealPlanner _obstacleDealPlanner = new ObstacleDealPlanner();
         private BoardState _boardState;
         private Slot _selectedSlot;
-        private bool _isAnimating;
+        private Sequence _selectionAnimation;
+        private Sequence _dealAnimation;
+        private Sequence _rewardedSpawnAnimation;
+        private bool _isBoardAnimating;
+        private bool _hasPendingCoinOperations;
+        private bool _shouldSpawnRewardedPack;
         private bool _usesEasyDeal;
         private Coroutine _autoPlayCoroutine;
         private int _currentMaxTier;
@@ -79,8 +111,13 @@ namespace Gameplay
         public event System.Action<DealStrategyType> DealExecuted;
         public event System.Action<SlotState, Slot> LockedSlotClicked;
         public event System.Action RewardedCoinClicked;
+        public event System.Action XpFlightStarted;
+        public event System.Action FirstXpIconReachedTarget;
 
         public int HighestTier => GetHighestTier();
+
+        private bool IsAnimating => _isBoardAnimating || _selectionAnimation != null || _slotAnimations.Count > 0 ||
+                                    _returnAnimations.Count > 0;
 
         private void Update()
         {
@@ -122,10 +159,10 @@ namespace Gameplay
             }
             _rewardedPackSize = 0;
 
-            var upgradedTiers = TryMergeTargetStack(slot);
-            UpdateRetiredCoins();
-            BoardStateChanged?.Invoke(CreateBoardState());
-            CoinsCreated?.Invoke(upgradedTiers);
+            TryMergeTargetStack(slot, upgradedTiers =>
+            {
+                CompleteCoinOperation(upgradedTiers);
+            });
         }
 
         public void StartAutoPlay()
@@ -159,6 +196,9 @@ namespace Gameplay
 
         public void Initialize(BoardState boardState)
         {
+            CancelDealAnimation();
+            CancelRewardedSpawnAnimation();
+            CancelSlotAnimations();
             if (_rentalCoroutine != null)
             {
                 StopCoroutine(_rentalCoroutine);
@@ -169,6 +209,7 @@ namespace Gameplay
             _rewardedPackSize = 0;
             _rewardedClaimPending = false;
             ResetSelection();
+            _isBoardAnimating = false;
             _boardState = boardState;
             _currentMaxTier = 0;
 
@@ -207,6 +248,8 @@ namespace Gameplay
 
         private void OnDestroy()
         {
+            CancelDealAnimation();
+            CancelSlotAnimations();
             StopAutoPlay();
 
             foreach (var slot in slots)
@@ -217,7 +260,8 @@ namespace Gameplay
 
         private void OnSlotClicked(Slot slot)
         {
-            if (_isAnimating || _rewardedClaimPending)
+            if (_rewardedClaimPending || _isBoardAnimating || _slotAnimations.ContainsKey(slot) ||
+                (_selectionAnimation != null && !slot.IsUnlocked))
             {
                 return;
             }
@@ -232,6 +276,8 @@ namespace Gameplay
                 }
                 return;
             }
+
+            CompleteReturnAnimation(slot);
 
             if (_boosterMode == BoosterMode.Hammer)
             {
@@ -268,6 +314,7 @@ namespace Gameplay
                 return;
             }
 
+            CompleteSelectionAnimation();
             if (slot == _rewardedSlot)
             {
                 RemoveRewardedPack();
@@ -277,7 +324,7 @@ namespace Gameplay
 
         public void ActivateHammerBooster()
         {
-            if (_isAnimating)
+            if (IsAnimating)
             {
                 return;
             }
@@ -289,7 +336,7 @@ namespace Gameplay
 
         public void ActivateHandBooster()
         {
-            if (_isAnimating)
+            if (IsAnimating)
             {
                 return;
             }
@@ -303,7 +350,7 @@ namespace Gameplay
         {
             while (true)
             {
-                while (_isAnimating)
+                while (IsAnimating)
                 {
                     yield return null;
                 }
@@ -327,7 +374,7 @@ namespace Gameplay
                 var move = moves[Random.Range(0, moves.Count)];
                 OnSlotClicked(move.SourceSlot);
 
-                while (_isAnimating)
+                while (IsAnimating)
                 {
                     yield return null;
                 }
@@ -337,7 +384,7 @@ namespace Gameplay
                     OnSlotClicked(move.TargetSlot);
                 }
 
-                while (_isAnimating)
+                while (IsAnimating)
                 {
                     yield return null;
                 }
@@ -391,7 +438,7 @@ namespace Gameplay
             {
                 AddStickyGroup(slot, topCoin);
                 MoveSelectedCoinsToOverlay();
-                AnimateSelectedCoins(Vector3.up * selectionLiftOffset, selectionAnimationDuration);
+                AnimateSelectedCoins(Vector3.up * _selectionLiftOffset, _selectionAnimationDuration);
                 return;
             }
 
@@ -399,7 +446,7 @@ namespace Gameplay
             {
                 _selectedCoins.Add(topCoin);
                 MoveSelectedCoinsToOverlay();
-                AnimateSelectedCoins(Vector3.up * selectionLiftOffset, selectionAnimationDuration);
+                AnimateSelectedCoins(Vector3.up * _selectionLiftOffset, _selectionAnimationDuration);
                 return;
             }
 
@@ -417,7 +464,7 @@ namespace Gameplay
 
             _selectedCoins.Reverse();
             MoveSelectedCoinsToOverlay();
-            AnimateSelectedCoins(Vector3.up * selectionLiftOffset, selectionAnimationDuration);
+            AnimateSelectedCoins(Vector3.up * _selectionLiftOffset, _selectionAnimationDuration);
         }
 
         private bool CanTransferTo(Slot targetSlot)
@@ -486,6 +533,9 @@ namespace Gameplay
 
         private void ReturnSelectedCoins()
         {
+            CompleteSelectionAnimation();
+            var targetSlot = _selectedSlot;
+            var coins = new List<CoinBase>(_selectedCoins);
             var currentPositions = new List<Vector3>(_selectedCoins.Count);
 
             foreach (var coin in _selectedCoins)
@@ -511,29 +561,38 @@ namespace Gameplay
                 coin.transform.position = currentPositions[coinIndex];
             }
 
-            _isAnimating = true;
             var sequence = DOTween.Sequence();
+            _slotAnimations.Add(targetSlot, sequence);
 
             for (var coinIndex = 0; coinIndex < _selectedCoins.Count; coinIndex++)
             {
-                sequence.Join(_selectedCoins[coinIndex].MoveTo(targetPositions[coinIndex], selectionAnimationDuration)
+                sequence.Join(_selectedCoins[coinIndex].MoveStraightTo(targetPositions[coinIndex], _selectionAnimationDuration)
                     .SetEase(Ease.OutSine));
             }
 
+            _selectedCoins.Clear();
+            _selectedSlot = null;
+            _boosterMode = BoosterMode.None;
+
             sequence.OnComplete(() =>
             {
-                var targetSlot = _selectedSlot;
-                ClearSelection();
-                var upgradedTiers = TryMergeTargetStack(targetSlot);
-
-                if (upgradedTiers.Count == 0)
+                foreach (var coin in coins)
                 {
-                    return;
+                    coin.SetIgnoredByLayout(false);
                 }
 
-                UpdateRetiredCoins();
-                BoardStateChanged?.Invoke(CreateBoardState());
-                CoinsCreated?.Invoke(upgradedTiers);
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
+                _slotAnimations.Remove(targetSlot);
+                TryMergeTargetStack(targetSlot, upgradedTiers =>
+                {
+                    if (upgradedTiers.Count == 0)
+                    {
+                        TryFlushCoinOperations();
+                        return;
+                    }
+
+                    CompleteCoinOperation(upgradedTiers);
+                });
             });
         }
 
@@ -548,6 +607,7 @@ namespace Gameplay
 
         private void TransferSelectedCoins(Slot targetSlot)
         {
+            var sourceSlot = _selectedSlot;
             var transferCount = Mathf.Min(_selectedCoins.Count, slotCapacity - targetSlot.CoinCount);
             var transferStartIndex = _selectedCoins.Count - transferCount;
             var transferredCoins = _selectedCoins.GetRange(transferStartIndex, transferCount);
@@ -580,35 +640,61 @@ namespace Gameplay
             }
 
             var remainingCoinPositions = new List<Vector3>(remainingCoins.Count);
+            var remainingSourcePositions = new List<Vector3>(remainingCoins.Count);
 
             foreach (var coin in remainingCoins)
             {
-                coin.transform.SetParent(_selectedSlot.GetNextCoinParent(), true);
+                remainingSourcePositions.Add(coin.transform.position);
+                coin.transform.SetParent(sourceSlot.GetNextCoinParent(), true);
                 coin.SetIgnoredByLayout(false);
             }
 
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_selectedSlot.GetNextCoinParent());
-
-            foreach (var coin in remainingCoins)
-            {
-                remainingCoinPositions.Add(coin.transform.position);
-                coin.transform.SetParent(selectedCoinParent, true);
-                coin.SetIgnoredByLayout(true);
-            }
-
-            _isAnimating = true;
-            var sequence = DOTween.Sequence();
-
-            for (var coinIndex = 0; coinIndex < transferredCoins.Count; coinIndex++)
-            {
-                sequence.Join(transferredCoins[coinIndex].MoveTo(targetPositions[coinIndex], transferAnimationDuration)
-                    .SetEase(Ease.InOutSine));
-            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)sourceSlot.GetNextCoinParent());
 
             for (var coinIndex = 0; coinIndex < remainingCoins.Count; coinIndex++)
             {
-                sequence.Join(remainingCoins[coinIndex].MoveTo(remainingCoinPositions[coinIndex], transferAnimationDuration)
-                    .SetEase(Ease.InOutSine));
+                var coin = remainingCoins[coinIndex];
+                remainingCoinPositions.Add(coin.transform.position);
+                coin.SetIgnoredByLayout(true);
+                coin.transform.position = remainingSourcePositions[coinIndex];
+            }
+
+            var sequence = DOTween.Sequence();
+            _slotAnimations.Add(targetSlot, sequence);
+            _transferringCoins.Add(targetSlot, transferredCoins);
+            _selectedCoins.Clear();
+            _selectedSlot = null;
+            _boosterMode = BoosterMode.None;
+
+            for (var coinIndex = 0; coinIndex < transferredCoins.Count; coinIndex++)
+            {
+                var startTime = (transferredCoins.Count - 1 - coinIndex) * TransferCoinDelay;
+                var coin = transferredCoins[coinIndex];
+                sequence.Insert(startTime, coin.MoveTo(targetPositions[coinIndex], _transferAnimationDuration));
+            }
+
+            if (remainingCoins.Count > 0)
+            {
+                var returnSequence = DOTween.Sequence();
+                _returnAnimations.Add(sourceSlot, returnSequence);
+
+                for (var coinIndex = 0; coinIndex < remainingCoins.Count; coinIndex++)
+                {
+                    returnSequence.Join(remainingCoins[coinIndex]
+                        .MoveStraightTo(remainingCoinPositions[coinIndex], _transferAnimationDuration));
+                }
+
+                returnSequence.OnComplete(() =>
+                {
+                    foreach (var coin in remainingCoins)
+                    {
+                        coin.SetIgnoredByLayout(false);
+                    }
+
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)sourceSlot.GetNextCoinParent());
+                    _returnAnimations.Remove(sourceSlot);
+                    TryFlushCoinOperations();
+                });
             }
 
             sequence.OnComplete(() =>
@@ -621,14 +707,7 @@ namespace Gameplay
                     coin.SetIgnoredByLayout(false);
                 }
 
-                foreach (var coin in remainingCoins)
-                {
-                    coin.transform.SetParent(_selectedSlot.GetNextCoinParent(), true);
-                    coin.SetIgnoredByLayout(false);
-                }
-
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
-                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_selectedSlot.GetNextCoinParent());
 
                 if (targetTopTier > 0)
                 {
@@ -644,17 +723,14 @@ namespace Gameplay
 
                 ConvertStickyGroupWhenMergeReady(targetSlot, transferredCoins);
                 RevealTopHiddenCoins(targetSlot);
-                RevealTopHiddenCoins(_selectedSlot);
-                createdTiers.AddRange(TryMergeTargetStack(targetSlot));
-                UpdateRetiredCoins();
-                _selectedCoins.Clear();
-                _selectedSlot = null;
-                _boosterMode = BoosterMode.None;
-                _isAnimating = false;
-                BoardStateChanged?.Invoke(CreateBoardState());
-
-                CoinsCreated?.Invoke(createdTiers);
-                TrySpawnRewardedPack();
+                RevealTopHiddenCoins(sourceSlot);
+                _transferringCoins.Remove(targetSlot);
+                _slotAnimations.Remove(targetSlot);
+                TryMergeTargetStack(targetSlot, upgradedTiers =>
+                {
+                    createdTiers.AddRange(upgradedTiers);
+                    CompleteCoinOperation(createdTiers, true);
+                });
             });
         }
 
@@ -665,7 +741,7 @@ namespace Gameplay
                 return;
             }
 
-            _isAnimating = true;
+            _isBoardAnimating = true;
             _boosterMode = BoosterMode.None;
             HammerTargetSelected?.Invoke(slot);
         }
@@ -716,43 +792,169 @@ namespace Gameplay
 
         public void CompleteHammerAnimation()
         {
-            _isAnimating = false;
+            _isBoardAnimating = false;
         }
 
-        private List<int> TryMergeTargetStack(Slot targetSlot)
+        private void TryMergeTargetStack(Slot targetSlot, System.Action<List<int>> onComplete)
         {
             if (GetMergeableTopCount(targetSlot) != MergeStackSize)
             {
-                return new List<int>();
+                onComplete(new List<int>());
+                return;
             }
 
             var mergedTier = targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier;
             var upgradedTier = mergedTier + 1;
             var upgradedCoinCount = upgradedTier > GetHighestTier() ? 1 : 2;
+            var coins = new List<CoinBase>(targetSlot.CoinCount);
+            var coinStates = new List<CoinState>(targetSlot.CoinCount);
 
-            for (var coinIndex = targetSlot.CoinCount - 1; coinIndex >= 0; coinIndex--)
+            for (var coinIndex = 0; coinIndex < targetSlot.CoinCount; coinIndex++)
             {
                 var coin = targetSlot.GetCoin(coinIndex);
-                coin.gameObject.SetActive(false);
-                Destroy(coin.gameObject);
+                coin.SetIgnoredByLayout(true);
+                coins.Add(coin);
+                coinStates.Add(new CoinState(coin.Tier, coin.Type, coin.IsHiddenGroupCenter,
+                    coin.ObstacleGroupId, coin.IcedCountdown));
             }
 
-            for (var coinIndex = 0; coinIndex < upgradedCoinCount; coinIndex++)
+            var targetPosition = coins[0].transform.localPosition;
+            var sequence = DOTween.Sequence();
+            _slotAnimations.Add(targetSlot, sequence);
+            _mergingCoinStates.Add(targetSlot, coinStates);
+            var moveStartOffset = Mathf.Max(0f, (coins.Count - 1) * (MergePunchDelay - MergeMoveDelay)) +
+                                  Mathf.Max(0f, MergePunchDuration - MergeMoveDuration);
+
+            for (var coinIndex = 0; coinIndex < coins.Count; coinIndex++)
             {
-                var upgradedCoin = Instantiate(coinPrefab, targetSlot.GetNextCoinParent());
-                upgradedCoin.Initialize(new CoinState(upgradedTier, CoinType.Standard), coinSpriteConfig);
+                var coin = coins[coinIndex];
+                var punchStartTime = coinIndex * MergePunchDelay;
+                var moveStartTime = moveStartOffset + coinIndex * MergeMoveDelay;
+                var punchScale = Vector3.Scale(coin.transform.localScale, MergePunchScale);
+                sequence.Insert(moveStartTime, coin.transform.DOLocalMove(targetPosition, MergeMoveDuration)
+                    .SetEase(Ease.InBack));
+                sequence.Insert(punchStartTime, coin.transform.DOPunchScale(punchScale, MergePunchDuration, 1));
+                sequence.Insert(moveStartTime + MergeMoveDuration,
+                    coin.transform.DOScale(Vector3.zero, MergeScaleDownDuration).SetEase(Ease.InSine)
+                        .OnComplete(() =>
+                        {
+                            coin.transform.SetParent(null, false);
+                            Destroy(coin.gameObject);
+                        }));
             }
 
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
-            ReduceIcedCountdowns();
+            sequence.OnComplete(() =>
+                CreateMergedCoins(targetSlot, upgradedTier, upgradedCoinCount, onComplete));
+        }
+
+        private void CreateMergedCoins(Slot targetSlot, int upgradedTier, int upgradedCoinCount,
+            System.Action<List<int>> onComplete)
+        {
+            var upgradedCoins = new List<CoinBase>(upgradedCoinCount);
+            var originalScales = new List<Vector3>(upgradedCoinCount);
             var upgradedTiers = new List<int>(upgradedCoinCount);
 
             for (var coinIndex = 0; coinIndex < upgradedCoinCount; coinIndex++)
             {
+                var coin = Instantiate(coinPrefab, targetSlot.GetNextCoinParent());
+                coin.Initialize(new CoinState(upgradedTier, CoinType.Standard), coinSpriteConfig);
+                upgradedCoins.Add(coin);
+                originalScales.Add(coin.transform.localScale);
                 upgradedTiers.Add(upgradedTier);
             }
 
-            return upgradedTiers;
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
+            XpFlightStarted?.Invoke();
+            xpFlyAnimator.Play(
+                upgradedCoins[0].transform.position,
+                () => FirstXpIconReachedTarget?.Invoke());
+            _mergingCoinStates.Remove(targetSlot);
+            var sequence = DOTween.Sequence();
+            _slotAnimations[targetSlot] = sequence;
+
+            for (var coinIndex = 0; coinIndex < upgradedCoins.Count; coinIndex++)
+            {
+                var coin = upgradedCoins[coinIndex];
+                coin.transform.localScale = Vector3.zero;
+                sequence.Join(coin.transform.DOScale(originalScales[coinIndex], MergeScaleUpDuration)
+                    .SetEase(Ease.OutBack, 3));
+            }
+
+            sequence.OnComplete(() =>
+            {
+                _slotAnimations.Remove(targetSlot);
+                ReduceIcedCountdowns();
+                onComplete(upgradedTiers);
+            });
+        }
+
+        private void CompleteReturnAnimation(Slot slot)
+        {
+            if (_returnAnimations.TryGetValue(slot, out var sequence))
+            {
+                sequence.Complete();
+            }
+        }
+
+        private void CancelSlotAnimations()
+        {
+            foreach (var sequence in _slotAnimations.Values)
+            {
+                sequence.Kill();
+            }
+
+            foreach (var sequence in _returnAnimations.Values)
+            {
+                sequence.Kill();
+            }
+
+            foreach (var coins in _transferringCoins.Values)
+            {
+                foreach (var coin in coins)
+                {
+                    coin.gameObject.SetActive(false);
+                    Destroy(coin.gameObject);
+                }
+            }
+
+            _slotAnimations.Clear();
+            _returnAnimations.Clear();
+            _transferringCoins.Clear();
+            _mergingCoinStates.Clear();
+            _pendingCreatedTiers.Clear();
+            _hasPendingCoinOperations = false;
+            _shouldSpawnRewardedPack = false;
+        }
+
+        private void CompleteCoinOperation(List<int> createdTiers, bool spawnRewardedPack = false)
+        {
+            _pendingCreatedTiers.AddRange(createdTiers);
+            _hasPendingCoinOperations = true;
+            _shouldSpawnRewardedPack |= spawnRewardedPack;
+            TryFlushCoinOperations();
+        }
+
+        private void TryFlushCoinOperations()
+        {
+            if (!_hasPendingCoinOperations || _isBoardAnimating || _slotAnimations.Count > 0 ||
+                _returnAnimations.Count > 0)
+            {
+                return;
+            }
+
+            var createdTiers = new List<int>(_pendingCreatedTiers);
+            var spawnRewardedPack = _shouldSpawnRewardedPack;
+            _pendingCreatedTiers.Clear();
+            _hasPendingCoinOperations = false;
+            _shouldSpawnRewardedPack = false;
+            UpdateRetiredCoins();
+            BoardStateChanged?.Invoke(CreateBoardState());
+            CoinsCreated?.Invoke(createdTiers);
+
+            if (spawnRewardedPack)
+            {
+                TrySpawnRewardedPack();
+            }
         }
 
         public void Deal()
@@ -792,7 +994,7 @@ namespace Gameplay
 
         private void ExecuteDealStrategy(IDealStrategy strategy)
         {
-            if (_isAnimating || _rewardedClaimPending)
+            if (IsAnimating || _rewardedClaimPending)
             {
                 return;
             }
@@ -887,7 +1089,7 @@ namespace Gameplay
 
         private void Deal(bool usesEasyDeal)
         {
-            if (_isAnimating)
+            if (IsAnimating)
             {
                 return;
             }
@@ -993,10 +1195,17 @@ namespace Gameplay
             }
 
             var initialCoinCounts = new Dictionary<Slot, int>();
+            var targetSlots = GetDealTargetSlots(stacks);
+            var coinsBySlot = new Dictionary<Slot, List<CoinBase>>();
 
             foreach (var slot in slots)
             {
                 initialCoinCounts.Add(slot, slot.CoinCount);
+            }
+
+            foreach (var slot in targetSlots)
+            {
+                coinsBySlot.Add(slot, new List<CoinBase>());
             }
 
             foreach (var stack in stacks)
@@ -1007,6 +1216,7 @@ namespace Gameplay
                     coin.Initialize(
                         new CoinState(stack.Tier, stack.Type, stack.IsHiddenGroup && coinIndex == 2, stack.ObstacleGroupId, stack.IcedCountdown),
                         coinSpriteConfig);
+                    coinsBySlot[stack.TargetSlot].Add(coin);
 
                     if (stack.Type == CoinType.Hidden)
                     {
@@ -1015,24 +1225,101 @@ namespace Gameplay
                 }
             }
 
-            var upgradedTiers = new List<int>();
-
-            foreach (var slot in GetDealTargetSlots(stacks))
+            foreach (var slot in targetSlots)
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
-                RevealTopHiddenCoins(slot);
-                upgradedTiers.AddRange(TryMergeTargetStack(slot));
+                var coins = coinsBySlot[slot];
+                coins.Sort((first, second) => first.transform.GetSiblingIndex().CompareTo(second.transform.GetSiblingIndex()));
+
+                for (var coinIndex = 0; coinIndex < coins.Count; coinIndex++)
+                {
+                    var coin = coins[coinIndex];
+                    var startTime = coinIndex * TransferCoinDelay;
+                    _dealtCoins.Add(new DealtCoin(coin, slot, coin.transform.GetSiblingIndex(),
+                        coin.transform.position, startTime));
+                }
             }
 
-            UpdateRetiredCoins();
-            BoardStateChanged?.Invoke(CreateBoardState());
-            CoinsCreated?.Invoke(upgradedTiers);
-            TrySpawnRewardedPack();
+            if (_dealtCoins.Count == 0)
+            {
+                CompleteDealMerges(targetSlots, 0, new List<int>());
+                return;
+            }
+
+            var spawnPosition = dealCoinSpawnPoint.TransformPoint(dealCoinSpawnPoint.rect.center) +
+                                Vector3.up * _selectionLiftOffset;
+            _isBoardAnimating = true;
+            _dealAnimation = DOTween.Sequence();
+
+            foreach (var dealtCoin in _dealtCoins)
+            {
+                var coin = dealtCoin.Coin;
+                coin.transform.SetParent(selectedCoinParent, true);
+                coin.SetIgnoredByLayout(true);
+                coin.transform.position = spawnPosition;
+                _dealAnimation.Insert(dealtCoin.StartTime,
+                    coin.MoveTo(dealtCoin.TargetPosition, _transferAnimationDuration * 1.2f));
+            }
+
+            _dealAnimation.OnComplete(() =>
+            {
+                foreach (var dealtCoin in _dealtCoins)
+                {
+                    var coin = dealtCoin.Coin;
+                    coin.transform.SetParent(dealtCoin.TargetSlot.GetNextCoinParent(), true);
+                    coin.transform.SetSiblingIndex(dealtCoin.SiblingIndex);
+                    coin.SetIgnoredByLayout(false);
+                }
+
+                _dealtCoins.Clear();
+                _dealAnimation = null;
+                CompleteDealMerges(targetSlots, 0, new List<int>());
+            });
+        }
+
+        private void CancelDealAnimation()
+        {
+            if (_dealAnimation != null)
+            {
+                _dealAnimation.Kill();
+                _dealAnimation = null;
+            }
+
+            foreach (var dealtCoin in _dealtCoins)
+            {
+                dealtCoin.Coin.gameObject.SetActive(false);
+                Destroy(dealtCoin.Coin.gameObject);
+            }
+
+            _dealtCoins.Clear();
+        }
+
+        private void CompleteDealMerges(List<Slot> targetSlots, int slotIndex, List<int> upgradedTiers)
+        {
+            if (slotIndex == targetSlots.Count)
+            {
+                UpdateRetiredCoins();
+                _isBoardAnimating = false;
+                BoardStateChanged?.Invoke(CreateBoardState());
+                CoinsCreated?.Invoke(upgradedTiers);
+                TrySpawnRewardedPack();
+                return;
+            }
+
+            var slot = targetSlots[slotIndex];
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
+            RevealTopHiddenCoins(slot);
+            TryMergeTargetStack(slot, tiers =>
+            {
+                upgradedTiers.AddRange(tiers);
+                CompleteDealMerges(targetSlots, slotIndex + 1, upgradedTiers);
+            });
         }
 
         private void TrySpawnRewardedPack()
         {
             if (_rewardedCoinLevel < RewardedUnlockLevel || _rewardedSlot != null ||
+                _rewardedSpawnAnimation != null ||
                 Time.time - _rewardedSpawnTime < RewardedCooldownSeconds)
             {
                 return;
@@ -1046,18 +1333,19 @@ namespace Gameplay
                     continue;
                 }
 
-                for (var index = 0; index < slot.CoinCount; index++)
+                foreach (var coin in GetLogicalCoins(slot))
                 {
-                    if (slot.GetCoin(index).Type == CoinType.Standard)
+                    if (coin.Type == CoinType.Standard)
                     {
-                        highestTier = Mathf.Max(highestTier, slot.GetCoin(index).Tier);
+                        highestTier = Mathf.Max(highestTier, coin.Tier);
                     }
                 }
             }
 
             foreach (var slot in slots)
             {
-                if (!slot.IsUnlocked || _boardState.Slots[System.Array.IndexOf(slots, slot)].Type != SlotType.Unlocked ||
+                if (slot == _selectedSlot || !slot.IsUnlocked ||
+                    _boardState.Slots[System.Array.IndexOf(slots, slot)].Type != SlotType.Unlocked ||
                     slot.CoinCount < MinimumRewardedStackSize || slot.CoinCount >= slotCapacity)
                 {
                     continue;
@@ -1072,19 +1360,88 @@ namespace Gameplay
 
                 var tier = slot.GetCoin(slot.CoinCount - 1).Tier;
                 _rewardedPackSize = slotCapacity - slot.CoinCount;
+                var siblingIndices = new List<int>(_rewardedPackSize);
+                var targetPositions = new List<Vector3>(_rewardedPackSize);
+
                 for (var index = 0; index < _rewardedPackSize; index++)
                 {
                     var coin = Instantiate(coinPrefab, slot.GetNextCoinParent());
                     coin.Initialize(new CoinState(tier, CoinType.Rewarded), coinSpriteConfig);
                     coin.SetRewardedVisual(index == _rewardedPackSize - 1);
+                    _rewardedSpawnCoins.Add(coin);
+                    siblingIndices.Add(coin.transform.GetSiblingIndex());
                 }
 
-                _rewardedSlot = slot;
-                _rewardedRemainingSeconds = RewardedLifetimeSeconds;
-                _rewardedSpawnTime = Time.time;
-                BoardStateChanged?.Invoke(CreateBoardState());
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
+
+                foreach (var coin in _rewardedSpawnCoins)
+                {
+                    targetPositions.Add(coin.transform.position);
+                }
+
+                var spawnPosition = rewardedCoinSpawnPoint.TransformPoint(rewardedCoinSpawnPoint.rect.center);
+                _isBoardAnimating = true;
+                _rewardedSpawnAnimation = DOTween.Sequence().SetLink(gameObject);
+
+                for (var index = 0; index < _rewardedSpawnCoins.Count; index++)
+                {
+                    var coin = _rewardedSpawnCoins[index];
+                    coin.transform.SetParent(selectedCoinParent, true);
+                    coin.SetIgnoredByLayout(true);
+                    coin.transform.position = spawnPosition;
+                    coin.transform.localScale = Vector3.zero;
+
+                    _rewardedSpawnAnimation.Insert(0f,
+                        coin.transform.DOScale(RewardedSpawnScale, _rewardedCoinScaleUpDuration)
+                            .SetEase(Ease.OutBack));
+                    _rewardedSpawnAnimation.Insert(_rewardedCoinScaleUpDuration,
+                        coin.MoveTo(targetPositions[index], _rewardedCoinMoveDuration)
+                            .SetEase(Ease.InOutSine));
+                    _rewardedSpawnAnimation.Insert(_rewardedCoinScaleUpDuration,
+                        coin.transform.DOScale(Vector3.one, _rewardedCoinMoveDuration)
+                            .SetEase(Ease.InOutSine));
+                }
+
+                _rewardedSpawnAnimation.OnComplete(() =>
+                {
+                    for (var index = 0; index < _rewardedSpawnCoins.Count; index++)
+                    {
+                        var coin = _rewardedSpawnCoins[index];
+                        coin.transform.SetParent(slot.GetNextCoinParent(), true);
+                        coin.transform.SetSiblingIndex(siblingIndices[index]);
+                        coin.SetIgnoredByLayout(false);
+                    }
+
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
+                    _rewardedSpawnCoins.Clear();
+                    _rewardedSpawnAnimation = null;
+                    _rewardedSlot = slot;
+                    _rewardedRemainingSeconds = RewardedLifetimeSeconds;
+                    _rewardedSpawnTime = Time.time;
+                    _isBoardAnimating = false;
+                    BoardStateChanged?.Invoke(CreateBoardState());
+                });
                 return;
             }
+        }
+
+        private void CancelRewardedSpawnAnimation()
+        {
+            if (_rewardedSpawnAnimation == null)
+            {
+                return;
+            }
+
+            _rewardedSpawnAnimation.Kill();
+            _rewardedSpawnAnimation = null;
+
+            foreach (var coin in _rewardedSpawnCoins)
+            {
+                Destroy(coin.gameObject);
+            }
+
+            _rewardedSpawnCoins.Clear();
+            _rewardedPackSize = 0;
         }
 
         private void RemoveRewardedPack()
@@ -1553,7 +1910,7 @@ namespace Gameplay
 
         public void ShuffleBoard()
         {
-            if (_isAnimating)
+            if (IsAnimating)
             {
                 return;
             }
@@ -1625,7 +1982,7 @@ namespace Gameplay
                 }
             }
 
-            _isAnimating = true;
+            _isBoardAnimating = true;
             var scaleDownSequence = DOTween.Sequence();
 
             foreach (var coin in coins)
@@ -1684,7 +2041,7 @@ namespace Gameplay
                 }
 
                 UpdateRetiredCoins();
-                _isAnimating = false;
+                _isBoardAnimating = false;
                 BoardStateChanged?.Invoke(CreateBoardState());
             });
         }
@@ -1945,7 +2302,7 @@ namespace Gameplay
 
         public bool CanContinuePlaying()
         {
-            return HasAvailableMoves() || CanDeal();
+            return IsAnimating || _selectedSlot != null || HasAvailableMoves() || CanDeal();
         }
 
         public void UnlockSlotsForLevel(int level)
@@ -2013,7 +2370,7 @@ namespace Gameplay
                 _rentedSlot.SetRentalRemainingSeconds(Mathf.CeilToInt(Mathf.Max(remainingSeconds, 0f)));
             }
 
-            while (_rentedSlot.CoinCount > 0 || _isAnimating || _selectedSlot == _rentedSlot)
+            while (_rentedSlot.CoinCount > 0 || IsAnimating || _selectedSlot == _rentedSlot)
             {
                 yield return null;
             }
@@ -2073,18 +2430,19 @@ namespace Gameplay
 
             for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
             {
-                var coins = new List<CoinState>(slots[slotIndex].CoinCount);
-
-                for (var coinIndex = 0; coinIndex < slots[slotIndex].CoinCount; coinIndex++)
+                var slot = slots[slotIndex];
+                var coins = new List<CoinState>();
+                if (_mergingCoinStates.TryGetValue(slot, out var mergingCoins))
                 {
-                    var coin = slots[slotIndex].GetCoin(coinIndex);
-
-                    if (!coin.gameObject.activeSelf)
+                    coins.AddRange(mergingCoins);
+                }
+                else
+                {
+                    foreach (var coin in GetLogicalCoins(slot))
                     {
-                        continue;
+                        coins.Add(new CoinState(coin.Tier, coin.Type, coin.IsHiddenGroupCenter,
+                            coin.ObstacleGroupId, coin.IcedCountdown));
                     }
-
-                    coins.Add(new CoinState(coin.Tier, coin.Type, coin.IsHiddenGroupCenter, coin.ObstacleGroupId, coin.IcedCountdown));
                 }
 
                 var originalSlotState = _boardState.Slots[slotIndex];
@@ -2096,6 +2454,42 @@ namespace Gameplay
             }
 
             return new BoardState(_boardState.BoardIndex, slotStates);
+        }
+
+        private IEnumerable<CoinBase> GetLogicalCoins(Slot slot)
+        {
+            for (var coinIndex = 0; coinIndex < slot.CoinCount; coinIndex++)
+            {
+                var coin = slot.GetCoin(coinIndex);
+                if (coin.gameObject.activeSelf)
+                {
+                    yield return coin;
+                }
+            }
+
+            if (slot == _selectedSlot)
+            {
+                foreach (var coin in _selectedCoins)
+                {
+                    yield return coin;
+                }
+            }
+
+            if (_transferringCoins.TryGetValue(slot, out var transferringCoins))
+            {
+                foreach (var coin in transferringCoins)
+                {
+                    yield return coin;
+                }
+            }
+
+            foreach (var dealtCoin in _dealtCoins)
+            {
+                if (dealtCoin.TargetSlot == slot)
+                {
+                    yield return dealtCoin.Coin;
+                }
+            }
         }
 
         private int GetTopStackCount(Slot slot)
@@ -2158,11 +2552,14 @@ namespace Gameplay
 
             foreach (var slot in slots)
             {
-                for (var coinIndex = 0; coinIndex < slot.CoinCount; coinIndex++)
+                foreach (var coin in GetLogicalCoins(slot))
                 {
-                    var coin = slot.GetCoin(coinIndex);
+                    highestTier = Mathf.Max(highestTier, coin.Tier);
+                }
 
-                    if (coin.gameObject.activeSelf)
+                if (_mergingCoinStates.TryGetValue(slot, out var mergingCoins))
+                {
+                    foreach (var coin in mergingCoins)
                     {
                         highestTier = Mathf.Max(highestTier, coin.Tier);
                     }
@@ -2183,6 +2580,11 @@ namespace Gameplay
 
             _currentMaxTier = maxTier;
             var minTier = GetMinTier(maxTier);
+            if (_selectedCoins.Count > 0 && _selectedCoins[0].Tier < minTier)
+            {
+                CompleteSelectionAnimation();
+                ClearSelection();
+            }
 
             foreach (var slot in slots)
             {
@@ -2296,22 +2698,49 @@ namespace Gameplay
             }
         }
 
-        private void AnimateSelectedCoins(Vector3 offset, float duration, TweenCallback onComplete = null)
+        private void AnimateSelectedCoins(Vector3 offset, float duration)
         {
-            _isAnimating = true;
-            var sequence = DOTween.Sequence();
+            _selectionAnimation = DOTween.Sequence().SetLink(gameObject);
+            var stackBasePosition = _selectedCoins[0].transform.localPosition;
+            var localLiftOffset = selectedCoinParent.InverseTransformVector(offset);
 
-            foreach (var coin in _selectedCoins)
+            for (var coinIndex = 0; coinIndex < _selectedCoins.Count; coinIndex++)
             {
+                var coin = _selectedCoins[coinIndex];
+                var squashStartTime = coinIndex * _selectionCoinLiftDelay;
+                var liftStartTime = squashStartTime + _selectionSquashDuration;
+                var stretchDuration = Mathf.Min(_selectionStretchDuration, duration);
+                var settleStartTime = liftStartTime + stretchDuration;
+                var settleDuration = Mathf.Min(_selectionSettleDuration, duration - stretchDuration);
                 coin.SetIgnoredByLayout(true);
-                sequence.Join(coin.MoveTo(coin.transform.position + offset, duration).SetEase(Ease.OutSine));
+                var coinTransform = coin.transform;
+                var originalPosition = coinTransform.localPosition;
+                var originalScale = coinTransform.localScale;
+                var heightFromBase = originalPosition.y - stackBasePosition.y;
+                var squashPosition = originalPosition + Vector3.up * (heightFromBase * (_selectionSquashScale.y - 1f));
+                var liftedPosition = originalPosition + localLiftOffset;
+                var squashScale = Vector3.Scale(originalScale, new Vector3(_selectionSquashScale.x, _selectionSquashScale.y, 1f));
+                var stretchScale = Vector3.Scale(originalScale, new Vector3(_selectionStretchScale.x, _selectionStretchScale.y, 1f));
+
+                _selectionAnimation.Insert(squashStartTime, coinTransform.DOLocalMove(squashPosition, _selectionSquashDuration).SetEase(Ease.OutCubic));
+                _selectionAnimation.Insert(squashStartTime, coinTransform.DOScale(squashScale, _selectionSquashDuration).SetEase(Ease.OutCubic));
+                _selectionAnimation.Insert(liftStartTime, coinTransform.DOLocalMove(liftedPosition, duration).SetEase(Ease.OutCubic));
+                _selectionAnimation.Insert(liftStartTime, coinTransform.DOScale(stretchScale, stretchDuration).SetEase(Ease.OutCubic));
+                _selectionAnimation.Insert(settleStartTime, coinTransform.DOScale(originalScale, settleDuration).SetEase(Ease.OutCubic));
             }
 
-            sequence.OnComplete(() =>
+            _selectionAnimation.OnComplete(() =>
             {
-                _isAnimating = false;
-                onComplete?.Invoke();
+                _selectionAnimation = null;
             });
+        }
+
+        private void CompleteSelectionAnimation()
+        {
+            if (_selectionAnimation != null)
+            {
+                _selectionAnimation.Complete();
+            }
         }
 
         private void ClearSelection()
@@ -2329,13 +2758,13 @@ namespace Gameplay
 
             _selectedCoins.Clear();
             _selectedSlot = null;
-            _isAnimating = false;
         }
 
         private void ResetSelection()
         {
             if (_selectedSlot != null)
             {
+                CompleteSelectionAnimation();
                 ClearSelection();
             }
         }
@@ -2376,6 +2805,24 @@ namespace Gameplay
                 MaxTier = maxTier;
                 SkippedSlot = skippedSlot;
                 Stacks = stacks;
+            }
+        }
+
+        private readonly struct DealtCoin
+        {
+            public CoinBase Coin { get; }
+            public Slot TargetSlot { get; }
+            public int SiblingIndex { get; }
+            public Vector3 TargetPosition { get; }
+            public float StartTime { get; }
+
+            public DealtCoin(CoinBase coin, Slot targetSlot, int siblingIndex, Vector3 targetPosition, float startTime)
+            {
+                Coin = coin;
+                TargetSlot = targetSlot;
+                SiblingIndex = siblingIndex;
+                TargetPosition = targetPosition;
+                StartTime = startTime;
             }
         }
 

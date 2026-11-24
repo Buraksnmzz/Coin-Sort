@@ -15,13 +15,10 @@ namespace Shop
 {
     public class ShopPurchaseButton : MonoBehaviour
     {
-        public string productId;
+        [SerializeField] protected string productId;
         [SerializeField] private Button purchaseButton;
         [SerializeField][CanBeNull] private TextMeshProUGUI purchaseValueText;
         [SerializeField][CanBeNull] private TextMeshProUGUI coinRewardText;
-        [SerializeField][CanBeNull] private TextMeshProUGUI discountText;
-        [SerializeField][CanBeNull] private GameObject popularObject;
-        [SerializeField][CanBeNull] private GameObject discountObject;
 
         private IIAPService _iapService;
         protected IEventDispatcherService EventDispatcherService;
@@ -47,7 +44,7 @@ namespace Shop
             SetRewardValue();
         }
 
-        private void SetPurchaseValue()
+        public void SetPurchaseValue()
         {
             if (string.IsNullOrEmpty(productId)) return;
 
@@ -68,12 +65,19 @@ namespace Shop
 
             var reward = GetProductReward();
             if (coinRewardText != null)
-                coinRewardText.SetText(reward.Coins.ToString());
+                coinRewardText.SetText(reward.coins.ToString());
         }
 
-        private void OnPurchaseClicked()
+        protected virtual void OnPurchaseClicked()
         {
             _iapService.Purchase(productId, GiveReward);
+        }
+
+        public void SetProduct(string newProductId)
+        {
+            productId = newProductId;
+            SetPurchaseValue();
+            SetRewardValue();
         }
 
         protected virtual void GiveReward(bool success)
@@ -82,11 +86,12 @@ namespace Shop
             {
                 var reward = GetProductReward();
                 var collectibleModel = SavedDataService.GetModel<CollectibleModel>();
-                collectibleModel.TotalGolds += reward.Coins;
+                collectibleModel.TotalGolds += reward.coins;
                 var shopRewardData = new ShopRewardData
                 {
-                    CoinReward = reward.Coins,
-                    RewardType = RewardType.Coin,
+                    coinReward = reward.coins,
+                    rewardType = RewardType.Coin,
+                    purchaseButtonTransform = transform
                 };
                 UIService.ShowPopup<ShopRewardPresenter, ShopRewardData>(shopRewardData);
                 SavedDataService.SaveData(collectibleModel);

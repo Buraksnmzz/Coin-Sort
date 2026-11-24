@@ -26,7 +26,7 @@ namespace IAP
         private string _pendingPurchaseProductId;
 
         private const string NoAdsProductID = ProductIds.NoAdsOnly;
-        private const string NoAdsPackProductID = ProductIds.NoAdsPack;
+        private const string BeginnerPackProductID = ProductIds.BeginnerPack;
 
         public IAPService()
         {
@@ -122,11 +122,15 @@ namespace IAP
             var settingsModel = _savedDataService.GetModel<SettingsModel>();
 
             var noAds = m_StoreController.products.WithID(NoAdsProductID);
-            var noAdsPack = m_StoreController.products.WithID(NoAdsPackProductID);
+            var noAdsPack = m_StoreController.products.WithID(BeginnerPackProductID);
 
+            var starterTier3 = m_StoreController.products.WithID(ProductIds.StarterTier3);
+            var starterTier4 = m_StoreController.products.WithID(ProductIds.StarterTier4);
             bool ownsNoAds =
                 (noAds != null && noAds.hasReceipt) ||
-                (noAdsPack != null && noAdsPack.hasReceipt);
+                (noAdsPack != null && noAdsPack.hasReceipt) ||
+                (starterTier3 != null && starterTier3.hasReceipt) ||
+                (starterTier4 != null && starterTier4.hasReceipt);
 
             Debug.Log(
                 $"[IAP SYNC] " +
@@ -172,13 +176,15 @@ namespace IAP
             {
                 if (isUserInitiatedPurchase)
                 {
-                    if (productId != NoAdsProductID && productId != NoAdsPackProductID)
+                    if (productId != NoAdsProductID && productId != BeginnerPackProductID &&
+                        productId != ProductIds.StarterTier3 && productId != ProductIds.StarterTier4)
                         YoogoLabManager.IAP(product);
                     else if (!settingsModel.IsNoAds)
                         YoogoLabManager.IAP(product);
                 }
 
-                if (productId == NoAdsProductID || productId == NoAdsPackProductID)
+                if (productId == NoAdsProductID || productId == BeginnerPackProductID ||
+                    productId == ProductIds.StarterTier3 || productId == ProductIds.StarterTier4)
                     settingsModel.IsNoAds = true;
                 if (transactionId != null) _processedTransactions.Add(transactionId);
                 Debug.Log("Purchase successful: " + args.purchasedProduct.definition.id);
@@ -209,7 +215,7 @@ namespace IAP
             Debug.Log("[IAP RESTORE] RestorePurchases() called");
 
             var product1 = m_StoreController.products.WithID(NoAdsProductID);
-            var product2 = m_StoreController.products.WithID(NoAdsPackProductID);
+            var product2 = m_StoreController.products.WithID(BeginnerPackProductID);
             if (product1 == null && product2 == null)
             {
                 Debug.LogError("[IAP RESTORE] ERROR: Product not found in catalog");
@@ -217,7 +223,10 @@ namespace IAP
             }
 
             var settingsModel = _savedDataService.GetModel<SettingsModel>();
-            var hasReceiptFlag = (product1 != null && product1.hasReceipt) || (product2 != null && product2.hasReceipt);
+            var product3 = m_StoreController.products.WithID(ProductIds.StarterTier3);
+            var product4 = m_StoreController.products.WithID(ProductIds.StarterTier4);
+            var hasReceiptFlag = (product1 != null && product1.hasReceipt) || (product2 != null && product2.hasReceipt) ||
+                                 (product3 != null && product3.hasReceipt) || (product4 != null && product4.hasReceipt);
 
             if (hasReceiptFlag)
             {

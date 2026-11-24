@@ -14,8 +14,8 @@ namespace Shop
                 settingsModel.IsNoAds = true;
                 var shopRewardData = new ShopRewardData
                 {
-                    IsNoAds = true,
-                    RewardType = RewardType.NoAds,
+                    isNoAds = true,
+                    rewardType = RewardType.NoAds,
                 };
                 UIService.ShowPopup<ShopRewardPresenter, ShopRewardData>(shopRewardData);
                 SavedDataService.SaveData(settingsModel);

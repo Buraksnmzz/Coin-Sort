@@ -107,7 +107,9 @@ namespace Gameplay
         {
             for (var childIndex = coinParent.childCount - 1; childIndex >= 0; childIndex--)
             {
-                Destroy(coinParent.GetChild(childIndex).gameObject);
+                var coin = coinParent.GetChild(childIndex);
+                coin.SetParent(null, false);
+                Destroy(coin.gameObject);
             }
         }
     }

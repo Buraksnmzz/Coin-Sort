@@ -9,5 +9,6 @@ namespace Lives
         void Refresh();
         void ConsumeLife();
         void AddLives(int amount);
+        void AddUnlimitedLives(int durationHours);
     }
 }

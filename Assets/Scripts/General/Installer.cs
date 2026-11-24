@@ -1,6 +1,7 @@
 using Collectible;
 using Booster;
 using Core.Scripts.Services;
+using DailyChallenge;
 using DailyReward;
 using General;
 using Gameplay;
@@ -77,6 +78,7 @@ public class Installer : MonoBehaviour
         ServiceLocator.Register<IBoardGenerationService>(new BoardGenerationService());
         ServiceLocator.Register<ILevelProgressService>(new LevelProgressService());
         ServiceLocator.Register<IDynamicDifficultyService>(new DynamicDifficultyService());
+        ServiceLocator.Register<IDailyChallengeService>(new DailyChallengeService());
         var savedDataService = ServiceLocator.GetService<ISavedDataService>();
         if (!savedDataService.GetModel<SettingsModel>().IsNoAds)
             YoogoLabManager.ShowBanner();

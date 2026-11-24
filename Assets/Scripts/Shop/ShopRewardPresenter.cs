@@ -2,6 +2,7 @@ using General;
 using General.EventDispatcher;
 using UI.General;
 using UI.Shop;
+using UnityEngine.AI;
 
 namespace Shop
 {
@@ -20,19 +21,20 @@ namespace Shop
         private void OnOkClicked()
         {
             _uiService.HidePopup<ShopRewardPresenter>();
-            _eventDispatcher.Dispatch(new ShopRewardClosedSignal(Data.RewardType == RewardType.NoAds));
+            if (!Data.isOffer)
+                _eventDispatcher.Dispatch(new ShopRewardClosedSignal(Data.rewardType == RewardType.NoAds, Data.purchaseButtonTransform));
         }
 
         protected override void OnDataSet()
         {
             base.OnDataSet();
             View.HideAllRewards();
-            if (Data.RewardType == RewardType.NoAds)
+            if (Data.rewardType == RewardType.NoAds)
                 View.ShowNoAds();
-            else if (Data.RewardType == RewardType.Pack)
-                View.ShowPack(Data.CoinReward);
-            else if (Data.RewardType == RewardType.Coin)
-                View.ShowCoin(Data.CoinReward);
+            else if (Data.rewardType == RewardType.Pack)
+                View.ShowPack(Data.coinReward, Data.fanReward,  Data.handReward, Data.hammerReward, Data.livesReward, Data.isNoAds);
+            else if (Data.rewardType == RewardType.Coin)
+                View.ShowCoin(Data.coinReward);
         }
     }
 }

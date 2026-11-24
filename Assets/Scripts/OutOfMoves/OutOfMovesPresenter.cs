@@ -19,12 +19,24 @@ namespace OutOfMoves
             _livesService = ServiceLocator.GetService<ILivesService>();
             View.CloseButtonClicked += OnCloseButtonClicked;
             View.ContinueButtonClicked += OnContinueButtonClicked;
+            View.EndGameOfferPurchased += OnEndGameOfferPurchased;
+        }
+
+        public override void ViewShown()
+        {
+            View.RefreshOffer();
+        }
+
+        private void OnEndGameOfferPurchased()
+        {
+            _eventDispatcherService.Dispatch(new ShuffleBoardSignal(true));
         }
 
         public override void Cleanup()
         {
             View.CloseButtonClicked -= OnCloseButtonClicked;
             View.ContinueButtonClicked -= OnContinueButtonClicked;
+            View.EndGameOfferPurchased -= OnEndGameOfferPurchased;
             base.Cleanup();
         }
 

@@ -2,6 +2,7 @@ using System;
 using Collectible;
 using GameConfig;
 using General;
+using IAP;
 using Newtonsoft.Json.Linq;
 using SavedData;
 using UnityEngine;
@@ -28,6 +29,22 @@ namespace RemoteConfig
             {
                 var root = JObject.Parse(rawJson);
                 ApplyString(root, "rate_trigger_levels", v => _remoteConfigModel.rateTriggerLevels = v);
+                ApplyPack(root, "beginner_pack_reward", ProductIds.BeginnerPack, true, v => _remoteConfigModel.beginnerPackReward = v);
+                ApplyPack(root, "pro_pack_reward", ProductIds.ProPack, false, v => _remoteConfigModel.proPackReward = v);
+                ApplyPack(root, "master_pack_reward", ProductIds.MasterPack, false, v => _remoteConfigModel.masterPackReward = v);
+                ApplyPack(root, "champion_pack_reward", ProductIds.ChampionPack, false, v => _remoteConfigModel.championPackReward = v);
+                ApplyPack(root, "end_game_offer_reward", ProductIds.EndGameOffer, false, v => _remoteConfigModel.endGameOfferReward = v);
+                ApplyPack(root, "welcome_offer_reward", ProductIds.WelcomeOffer, false, v => _remoteConfigModel.welcomeOfferReward = v);
+                ApplyPack(root, "starter_tier_1_reward", ProductIds.StarterTier1, false, v => _remoteConfigModel.starterTier1Reward = v);
+                ApplyPack(root, "starter_tier_2_reward", ProductIds.StarterTier2, false, v => _remoteConfigModel.starterTier2Reward = v);
+                ApplyPack(root, "starter_tier_3_reward", ProductIds.StarterTier3, true, v => _remoteConfigModel.starterTier3Reward = v);
+                ApplyPack(root, "starter_tier_4_reward", ProductIds.StarterTier4, true, v => _remoteConfigModel.starterTier4Reward = v);
+                ApplyPack(root, "progressive_tier_1_reward", ProductIds.ProgressiveTier1, false, v => _remoteConfigModel.progressiveTier1Reward = v);
+                ApplyPack(root, "progressive_tier_2_reward", ProductIds.ProgressiveTier2, false, v => _remoteConfigModel.progressiveTier2Reward = v);
+                ApplyPack(root, "progressive_tier_3_reward", ProductIds.ProgressiveTier3, false, v => _remoteConfigModel.progressiveTier3Reward = v);
+                ApplyPack(root, "progressive_tier_4_reward", ProductIds.ProgressiveTier4, false, v => _remoteConfigModel.progressiveTier4Reward = v);
+                ApplyPack(root, "progressive_tier_5_reward", ProductIds.ProgressiveTier5, false, v => _remoteConfigModel.progressiveTier5Reward = v);
+                ApplyPack(root, "progressive_tier_6_reward", ProductIds.ProgressiveTier6, false, v => _remoteConfigModel.progressiveTier6Reward = v);
                 ApplyInt(root, "daily_reward_amount_1", v => _remoteConfigModel.dailyRewardAmount1 = v);
                 ApplyInt(root, "daily_reward_amount_2", v => _remoteConfigModel.dailyRewardAmount2 = v);
                 ApplyInt(root, "daily_reward_amount_3", v => _remoteConfigModel.dailyRewardAmount3 = v);
@@ -56,6 +73,7 @@ namespace RemoteConfig
                 ApplyInt(root, "hidden_unlock_level", v => _remoteConfigModel.hiddenUnlockLevel = v);
                 ApplyInt(root, "sticky_unlock_level", v => _remoteConfigModel.stickyUnlockLevel = v);
                 ApplyInt(root, "iced_unlock_level", v => _remoteConfigModel.icedUnlockLevel = v);
+                ApplyInt(root, "daily_challenge_unlock_level", v => _remoteConfigModel.dailyChallengeUnlockLevel = v);
                 _savedDataService.SaveData(_remoteConfigModel);
                 SetCollectibleModel();
                 return true;
@@ -127,6 +145,29 @@ namespace RemoteConfig
             var rawJson = token.Type == JTokenType.String ? token.Value<string>() : token.ToString();
             JObject.Parse(rawJson);
             setter(rawJson);
+        }
+
+        private static void ApplyPack(JObject root, string key, string productId, bool removeAds, Action<CatalogProduct> setter)
+        {
+            if (!root.TryGetValue(key, out var token))
+                return;
+
+            var packJson = token.Type == JTokenType.String ? JObject.Parse(token.Value<string>()) : (JObject)token;
+            foreach (var field in new[] { "coins", "fans", "hands", "hammers", "unlimitedLivesDurationHours" })
+            {
+                if (!packJson.TryGetValue(field, out var value) || value.Type != JTokenType.Integer)
+                    throw new FormatException($"Missing or invalid {field} in remote config pack: {key}");
+            }
+
+            var pack = packJson.ToObject<CatalogProduct>();
+            if (packJson.ContainsKey("id") || packJson.ContainsKey("removeAds") ||
+                pack.coins < 0 || pack.fans < 0 || pack.hands < 0 || pack.hammers < 0 ||
+                pack.unlimitedLivesDurationHours < 0)
+                throw new FormatException($"Invalid remote config pack: {key}");
+
+            pack.id = productId;
+            pack.removeAds = removeAds;
+            setter(pack);
         }
 
         private void ApplyFloat(JObject root, string key, Action<float> setter)

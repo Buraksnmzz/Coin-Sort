@@ -11,6 +11,8 @@ namespace Gameplay
 {
     public class GameplayView : BaseView
     {
+        private const float LevelProgressFillDuration = 0.5f;
+
         [SerializeField] private Board board;
         [SerializeField] private TextMeshProUGUI levelText;
         [SerializeField] private TextMeshProUGUI progressText;
@@ -38,7 +40,9 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI livesFillCounterText;
         [SerializeField] private TextMeshProUGUI fullText;
         [SerializeField] private TextMeshProUGUI debugDealtTypeText;
-        [SerializeField] private TextMeshProUGUI coinAmountText;
+        [SerializeField] private Button progressiveOfferButton;
+        [SerializeField] private Button dailyChallengeButton;
+        [SerializeField] private TextMeshProUGUI progressiveOfferRemainingText;
 
         public event Action NextBoardButtonClicked;
         public event Action PreviousBoardButtonClicked;
@@ -55,6 +59,17 @@ namespace Gameplay
         public event Action<BoosterType> BoosterButtonClicked;
         public event Action<SlotState, Slot> LockedSlotClicked;
         public event Action RewardedCoinClicked;
+        public event Action ProgressiveOfferClicked;
+        public event Action DailyChallengeButtonClicked;
+        public event Action ProgressiveOfferRefreshRequested;
+        public event Action LevelProgressFillCompleted;
+
+        private Tween _levelProgressFillTween;
+        private bool _hasXpFlightLevelUpdate;
+        private bool _hasFirstXpIconReachedTarget;
+        private bool _hasPendingLevelProgress;
+        private bool _isCompletingLevel;
+        private float _pendingLevelProgress;
 
         private void Start()
         {
@@ -76,11 +91,22 @@ namespace Gameplay
             dailyRewardButton.onClick.AddListener(OnDailyRewardButtonClicked);
             livesButton.onClick.AddListener(OnLivesButtonClicked);
             goldButton.onClick.AddListener(OnGoldButtonClicked);
+            progressiveOfferButton.onClick.AddListener(() => ProgressiveOfferClicked?.Invoke());
+            dailyChallengeButton.onClick.AddListener(() => DailyChallengeButtonClicked?.Invoke());
         }
 
         private void Update()
         {
             LivesRefreshRequested?.Invoke();
+            ProgressiveOfferRefreshRequested?.Invoke();
+        }
+
+        public void SetProgressiveOffer(TimeSpan remaining, bool isAvailable)
+        {
+            progressiveOfferButton.gameObject.SetActive(isAvailable);
+            if (isAvailable)
+                progressiveOfferRemainingText.SetText(
+                    $"{(int)remaining.TotalHours:00}:{remaining.Minutes:00}:{remaining.Seconds:00}");
         }
 
         public void ShowInitialOutOfMovesAfterDelay()
@@ -145,6 +171,10 @@ namespace Gameplay
             board.LockedSlotClicked += OnLockedSlotClicked;
             board.RewardedCoinClicked -= OnRewardedCoinClicked;
             board.RewardedCoinClicked += OnRewardedCoinClicked;
+            board.XpFlightStarted -= OnXpFlightStarted;
+            board.XpFlightStarted += OnXpFlightStarted;
+            board.FirstXpIconReachedTarget -= OnFirstXpIconReachedTarget;
+            board.FirstXpIconReachedTarget += OnFirstXpIconReachedTarget;
             board.Initialize(boardState);
         }
 
@@ -241,8 +271,85 @@ namespace Gameplay
         public void SetLevel(int level, float progress)
         {
             levelText.SetText(level.ToString());
-            levelProgressFillImage.fillAmount = progress;
-            progressText.SetText("%" + (int)(progress * 100f));
+
+            if (!_hasXpFlightLevelUpdate)
+            {
+                _levelProgressFillTween?.Kill();
+                _levelProgressFillTween = null;
+                levelProgressFillImage.fillAmount = progress;
+                progressText.SetText("%" + (int)(progress * 100f));
+                return;
+            }
+
+            _pendingLevelProgress = progress;
+            _hasPendingLevelProgress = true;
+            TryAnimateLevelProgress();
+        }
+
+        public void CompleteLevelProgress()
+        {
+            _pendingLevelProgress = 1f;
+            _hasPendingLevelProgress = true;
+            _isCompletingLevel = true;
+            TryAnimateLevelProgress();
+        }
+
+        public void SetLevelNumber(int level)
+        {
+            levelText.SetText(level.ToString());
+        }
+
+        private void OnXpFlightStarted()
+        {
+            if (_hasXpFlightLevelUpdate)
+            {
+                return;
+            }
+
+            _hasXpFlightLevelUpdate = true;
+            _hasFirstXpIconReachedTarget = false;
+        }
+
+        private void OnFirstXpIconReachedTarget()
+        {
+            if (!_hasXpFlightLevelUpdate)
+            {
+                return;
+            }
+
+            _hasFirstXpIconReachedTarget = true;
+            TryAnimateLevelProgress();
+        }
+
+        private void TryAnimateLevelProgress()
+        {
+            if (!_hasFirstXpIconReachedTarget || !_hasPendingLevelProgress)
+            {
+                return;
+            }
+
+            _hasXpFlightLevelUpdate = false;
+            _hasFirstXpIconReachedTarget = false;
+            _hasPendingLevelProgress = false;
+            _levelProgressFillTween?.Kill();
+            var targetProgress = _pendingLevelProgress;
+            var completesLevel = _isCompletingLevel;
+            _isCompletingLevel = false;
+            _levelProgressFillTween = levelProgressFillImage
+                .DOFillAmount(targetProgress, LevelProgressFillDuration)
+                .SetEase(Ease.OutSine)
+                .SetLink(gameObject)
+                .OnUpdate(() => progressText.SetText("%" + (int)(levelProgressFillImage.fillAmount * 100f)))
+                .OnComplete(() =>
+                {
+                    progressText.SetText("%" + (int)(targetProgress * 100f));
+                    _levelProgressFillTween = null;
+
+                    if (completesLevel)
+                    {
+                        LevelProgressFillCompleted?.Invoke();
+                    }
+                });
         }
 
         public void SetBoosterStates(int currentLevel, int shuffleUnlockLevel, int shuffleAmount, int hammerUnlockLevel, int hammerAmount, int handUnlockLevel, int handAmount)

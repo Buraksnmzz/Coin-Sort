@@ -8,5 +8,6 @@ namespace Lives
     {
         public int CurrentLives = LivesService.MaximumLives;
         public long NextLifeRegenerationUnixSeconds;
+        public long UnlimitedLivesUntilUnixSeconds;
     }
 }

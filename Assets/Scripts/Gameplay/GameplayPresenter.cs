@@ -1,11 +1,14 @@
+using System;
 using System.Collections.Generic;
 using Booster;
 using Collectible;
+using DailyChallenge;
 using DailyReward;
 using GameConfig;
 using General;
 using General.EventDispatcher;
 using Lives;
+using LevelComplete;
 using OutOfMoves;
 using SavedData;
 using Shop;
@@ -32,6 +35,11 @@ namespace Gameplay
         private Slot _rentSlot;
         private RentSlotPresenter _rentSlotPresenter;
         private bool _showInitialOutOfMoves;
+        private OfferDisplayService _offerDisplayService;
+        private bool _offersCheckedThisSession;
+        private ProgressiveOfferService _progressiveOfferService;
+        private long _lastProgressiveOfferRefreshSecond = -1;
+        private bool _isLevelCompletionPending;
 
         protected override void OnInitialize()
         {
@@ -44,6 +52,8 @@ namespace Gameplay
             _livesService = ServiceLocator.GetService<ILivesService>();
             _boosterService = ServiceLocator.GetService<IBoosterService>();
             _adsService = ServiceLocator.GetService<IAdsService>();
+            _offerDisplayService = new OfferDisplayService();
+            _progressiveOfferService = new ProgressiveOfferService();
             _currentBoardIndex = _levelProgressService.GetBoardIndex();
 
             View.NextBoardButtonClicked += OnNextBoardButtonClicked;
@@ -54,6 +64,8 @@ namespace Gameplay
             View.LivesButtonClicked += OnLivesButtonClicked;
             View.GoldButtonClicked += OnGoldButtonClicked;
             View.LivesRefreshRequested += RefreshLives;
+            View.ProgressiveOfferRefreshRequested += RefreshProgressiveOffer;
+            View.ProgressiveOfferClicked += OnProgressiveOfferClicked;
             View.InitialOutOfMovesDelayElapsed += OnInitialOutOfMovesDelayElapsed;
             View.CoinsCreated += OnCoinsCreated;
             View.HighestTierCoinsDestroyed += OnHighestTierCoinsDestroyed;
@@ -61,16 +73,20 @@ namespace Gameplay
             View.BoosterButtonClicked += OnBoosterButtonClicked;
             View.LockedSlotClicked += OnLockedSlotClicked;
             View.RewardedCoinClicked += OnRewardedCoinClicked;
+            View.DailyChallengeButtonClicked += OnDailyChallengeButtonClicked;
+            View.LevelProgressFillCompleted += OnLevelProgressFillCompleted;
             _eventDispatcherService.AddListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.AddListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             _eventDispatcherService.AddListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
+            _eventDispatcherService.AddListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
 
             ShowBoard();
             _levelStartSnapshot = _levelProgressService.RestoreLevelStartBoardState(
                 _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel));
             RefreshLives();
             RefreshGold();
+            RefreshProgressiveOffer();
 
             if (!View.CanContinuePlaying())
             {
@@ -78,8 +94,18 @@ namespace Gameplay
             }
         }
 
+        private void OnDailyChallengeButtonClicked()
+        {
+            _uiService.ShowPopup<DailyChallengePresenter>();
+        }
+
         public override void ViewShown()
         {
+            if (!_offersCheckedThisSession)
+            {
+                _offersCheckedThisSession = true;
+                _offerDisplayService.ShowForLevel(_levelProgressService.CurrentLevel, true);
+            }
             if (!_showInitialOutOfMoves)
                 return;
 
@@ -115,6 +141,8 @@ namespace Gameplay
             View.LivesButtonClicked -= OnLivesButtonClicked;
             View.GoldButtonClicked -= OnGoldButtonClicked;
             View.LivesRefreshRequested -= RefreshLives;
+            View.ProgressiveOfferRefreshRequested -= RefreshProgressiveOffer;
+            View.ProgressiveOfferClicked -= OnProgressiveOfferClicked;
             View.InitialOutOfMovesDelayElapsed -= OnInitialOutOfMovesDelayElapsed;
             View.CoinsCreated -= OnCoinsCreated;
             View.HighestTierCoinsDestroyed -= OnHighestTierCoinsDestroyed;
@@ -122,10 +150,12 @@ namespace Gameplay
             View.BoosterButtonClicked -= OnBoosterButtonClicked;
             View.LockedSlotClicked -= OnLockedSlotClicked;
             View.RewardedCoinClicked -= OnRewardedCoinClicked;
+            View.LevelProgressFillCompleted -= OnLevelProgressFillCompleted;
             _eventDispatcherService.RemoveListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.RemoveListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.RemoveListener<CoinChangedSignal>(OnCoinChanged);
             _eventDispatcherService.RemoveListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
+            _eventDispatcherService.RemoveListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             base.Cleanup();
         }
 
@@ -290,9 +320,19 @@ namespace Gameplay
             }
 
             _dynamicDifficultyService.RegisterProgress(_levelProgressService.Progress);
-            UpdateLevel(levelCompleted);
 
-            if (!View.CanContinuePlaying())
+            if (levelCompleted)
+            {
+                View.StopAutoPlay();
+                _isLevelCompletionPending = true;
+                View.CompleteLevelProgress();
+            }
+            else
+            {
+                UpdateLevel();
+            }
+
+            if (!levelCompleted && !View.CanContinuePlaying())
             {
                 ServiceLocator.GetService<IUIService>().ShowPopup<OutOfMovesPresenter>();
             }
@@ -308,48 +348,85 @@ namespace Gameplay
             _levelProgressService.Flush();
         }
 
-        private void UpdateLevel(bool levelCompleted)
+        private void OnLevelProgressFillCompleted()
         {
-            // if (levelCompleted)
-            // {
-            //     View.StopAutoPlay();
-            // }
+            if (!_isLevelCompletionPending)
+            {
+                return;
+            }
 
+            View.SetLevelNumber(_levelProgressService.CurrentLevel);
+            _uiService.ShowPopup<LevelCompletePresenter>();
+        }
+
+        private void OnLevelCompleteContinued(LevelCompleteContinuedSignal signal)
+        {
+            if (!_isLevelCompletionPending)
+            {
+                return;
+            }
+
+            _isLevelCompletionPending = false;
+            CompleteLevelTransition();
+        }
+
+        private void UpdateLevel()
+        {
+            View.SetLevel(_levelProgressService.CurrentLevel, _levelProgressService.Progress);
+            RefreshBoosterStates();
+        }
+
+        private void CompleteLevelTransition()
+        {
+            _offerDisplayService.ShowForLevel(_levelProgressService.CurrentLevel, false);
+            TryShowProgressiveOffer();
             var nextBoardIndex = _levelProgressService.GetBoardIndex();
 
             if (nextBoardIndex != _currentBoardIndex)
             {
-                if (levelCompleted)
-                {
-                    _dynamicDifficultyService.RegisterWin(_currentBoardIndex);
-                }
-
+                _dynamicDifficultyService.RegisterWin(_currentBoardIndex);
                 _currentBoardIndex = nextBoardIndex;
                 ShowBoard();
-
-                if (levelCompleted)
-                {
-                    CaptureLevelStartSnapshot();
-                    _levelProgressService.Flush();
-                }
-
+                CaptureLevelStartSnapshot();
+                _levelProgressService.Flush();
                 return;
             }
 
             View.SetLevel(_levelProgressService.CurrentLevel, _levelProgressService.Progress);
+            View.SetRewardedCoinLevel(_levelProgressService.CurrentLevel);
             RefreshBoosterStates();
+            _dynamicDifficultyService.RegisterWin(_currentBoardIndex);
+            UpdateDealType();
+            View.UnlockSlotsForLevel(_levelProgressService.CurrentBoardLevel);
+            _dynamicDifficultyService.UpdateEasyPhase(View.GetCurrentBoardState());
+            CaptureLevelStartSnapshot();
+            _dynamicDifficultyService.BeginAttempt();
+            TryShowBoosterUnlockPopup();
+            _levelProgressService.Flush();
+        }
 
-            if (levelCompleted)
-            {
-                _dynamicDifficultyService.RegisterWin(_currentBoardIndex);
-                UpdateDealType();
-                View.UnlockSlotsForLevel(_levelProgressService.CurrentBoardLevel);
-                _dynamicDifficultyService.UpdateEasyPhase(View.GetCurrentBoardState());
-                CaptureLevelStartSnapshot();
-                _dynamicDifficultyService.BeginAttempt();
-                TryShowBoosterUnlockPopup();
-                _levelProgressService.Flush();
-            }
+        private void OnProgressiveOfferClicked()
+        {
+            if (_progressiveOfferService.TryGetAvailableOffer(out _, out _))
+                _uiService.ShowPopup<ProgressiveOfferPresenter>();
+        }
+
+        private void RefreshProgressiveOffer()
+        {
+            var currentSecond = DateTime.Now.Ticks / TimeSpan.TicksPerSecond;
+            if (currentSecond == _lastProgressiveOfferRefreshSecond)
+                return;
+
+            _lastProgressiveOfferRefreshSecond = currentSecond;
+            var isAvailable = _progressiveOfferService.TryGetAvailableOffer(out _, out var remaining);
+            View.SetProgressiveOffer(remaining, isAvailable);
+        }
+
+        private void TryShowProgressiveOffer()
+        {
+            if (_progressiveOfferService.TryGetAvailableOffer(out var productId, out _) &&
+                _progressiveOfferService.ShouldShowAutomatically(productId))
+                _uiService.ShowPopup<ProgressiveOfferPresenter>();
         }
 
         private void OnRestartLevel(RestartLevelSignal signal)
@@ -384,17 +461,19 @@ namespace Gameplay
 
         private void OnShuffleBoard(ShuffleBoardSignal signal)
         {
-            var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
-            var shuffleCost = _savedDataService.GetModel<RemoteConfigModel>().shuffleCost;
-
-            if (collectibleModel.TotalGolds <= shuffleCost)
+            if (!signal.IsFree)
             {
-                return;
+                var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
+                var shuffleCost = _savedDataService.GetModel<RemoteConfigModel>().shuffleCost;
+
+                if (collectibleModel.TotalGolds <= shuffleCost)
+                    return;
+
+                collectibleModel.TotalGolds -= shuffleCost;
+                _savedDataService.SaveData(collectibleModel);
+                _eventDispatcherService.Dispatch(new CoinChangedSignal());
             }
 
-            collectibleModel.TotalGolds -= shuffleCost;
-            _savedDataService.SaveData(collectibleModel);
-            _eventDispatcherService.Dispatch(new CoinChangedSignal());
             View.ShuffleBoard();
             _levelProgressService.SaveBoardState(View.GetCurrentBoardState());
             _levelProgressService.Flush();

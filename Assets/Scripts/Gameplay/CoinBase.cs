@@ -8,6 +8,14 @@ namespace Gameplay
     [RequireComponent(typeof(LayoutElement))]
     public class CoinBase : MonoBehaviour
     {
+        private const float LandingScaleMultiplier = 0.92f;
+        private const float LandingScaleDownDuration = 0.05f;
+        private const float LandingScaleRestoreDuration = 0.07f;
+        private const float HiddenRevealPunchScale = 0.2f;
+        private const float HiddenRevealPunchDuration = 0.2f;
+        private const int HiddenRevealPunchVibrato = 1;
+        private const float HiddenRevealPunchElasticity = 0.5f;
+
         [SerializeField] private Image coinImage;
         [SerializeField] private GameObject hiddenVisual;
         [SerializeField] private GameObject hiddenGroupIndicatorVisual;
@@ -15,7 +23,7 @@ namespace Gameplay
         [SerializeField] private GameObject stickyVisual;
         [SerializeField] private GameObject icedVisual;
         [SerializeField] private GameObject rewardedVisual;
-        [SerializeField] private Image rewardedTimerFillImage;
+        [SerializeField] private Image rewardedTimerFillImage;  
         [SerializeField] private TextMeshProUGUI tierText;
         [SerializeField] private TextMeshProUGUI icedCountdownText;
         [SerializeField] private LayoutElement _layoutElement;
@@ -67,6 +75,7 @@ namespace Gameplay
             IsHiddenGroupCenter = false;
             hiddenVisual.SetActive(false);
             hiddenGroupIndicatorVisual.SetActive(false);
+            PlayRevealPunchScale();
         }
 
         public void BreakIce()
@@ -74,6 +83,7 @@ namespace Gameplay
             Type = CoinType.Standard;
             IcedCountdown = 0;
             icedVisual.SetActive(false);
+            PlayRevealPunchScale();
         }
 
         public void SetIcedCountdown(int countdown)
@@ -103,12 +113,29 @@ namespace Gameplay
             tierText.SetText("{0}", Tier);
         }
 
+        private void PlayRevealPunchScale()
+        {
+            transform.DOPunchScale(
+                Vector3.one * HiddenRevealPunchScale,
+                HiddenRevealPunchDuration,
+                HiddenRevealPunchVibrato,
+                HiddenRevealPunchElasticity);
+        }
+
         public void SetIgnoredByLayout(bool isIgnored)
         {
             _layoutElement.ignoreLayout = isIgnored;
         }
 
         public Tween MoveTo(Vector3 position, float duration)
+        {
+            return transform.DOJump(position, 7, 1, duration).SetEase(Ease.Linear).OnComplete(()=>
+            {
+                transform.DOScale(0.9f, 0.06f).OnComplete(()=>transform.DOScale(1f, 0.06f));
+            });
+        }
+
+        public Tween MoveStraightTo(Vector3 position, float duration)
         {
             return transform.DOMove(position, duration);
         }

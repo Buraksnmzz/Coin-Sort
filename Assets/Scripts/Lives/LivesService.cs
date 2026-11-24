@@ -11,13 +11,14 @@ namespace Lives
 
         private readonly ISavedDataService _savedDataService;
         private readonly LivesModel _model;
+        private bool HasUnlimitedLives => _model.UnlimitedLivesUntilUnixSeconds > GetCurrentUnixSeconds();
 
         public int CurrentLives
         {
             get
             {
                 Refresh();
-                return _model.CurrentLives;
+                return HasUnlimitedLives ? MaximumLives : _model.CurrentLives;
             }
         }
 
@@ -27,7 +28,7 @@ namespace Lives
             {
                 Refresh();
 
-                if (_model.CurrentLives == MaximumLives)
+                if (HasUnlimitedLives || _model.CurrentLives == MaximumLives)
                     return 0;
 
                 return Math.Max(0, _model.NextLifeRegenerationUnixSeconds - GetCurrentUnixSeconds());
@@ -63,6 +64,9 @@ namespace Lives
 
         public void ConsumeLife()
         {
+            if (HasUnlimitedLives)
+                return;
+
             Refresh();
 
             if (_model.CurrentLives == 0)
@@ -84,6 +88,16 @@ namespace Lives
             if (_model.CurrentLives == MaximumLives)
                 _model.NextLifeRegenerationUnixSeconds = 0;
 
+            _savedDataService.SaveData(_model);
+        }
+
+        public void AddUnlimitedLives(int durationHours)
+        {
+            if (durationHours <= 0)
+                throw new ArgumentOutOfRangeException(nameof(durationHours));
+
+            var start = Math.Max(GetCurrentUnixSeconds(), _model.UnlimitedLivesUntilUnixSeconds);
+            _model.UnlimitedLivesUntilUnixSeconds = checked(start + (long)durationHours * 3600);
             _savedDataService.SaveData(_model);
         }
 
