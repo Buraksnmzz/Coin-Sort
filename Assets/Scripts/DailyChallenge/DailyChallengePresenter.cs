@@ -1,7 +1,6 @@
 using DailyChallenge.Award;
 using Gameplay;
 using General;
-using Home;
 using UI.General;
 
 namespace DailyChallenge
@@ -38,7 +37,7 @@ namespace DailyChallenge
         {
             _dailyChallengeService.SelectLatestPlayableUncompletedDayFromCurrentDate();
             _uiService.HidePopup<DailyChallengePresenter>();
-            _uiService.ShowPopup<HomePresenter>();
+            _uiService.ShowPopup<GameplayPresenter>();
         }
 
         public override void ViewShown()

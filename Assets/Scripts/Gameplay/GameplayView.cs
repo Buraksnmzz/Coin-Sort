@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using Booster;
+using DailyChallenge;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -42,7 +43,19 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI debugDealtTypeText;
         [SerializeField] private Button progressiveOfferButton;
         [SerializeField] private Button dailyChallengeButton;
+        [SerializeField] private Button tournamentButton;
+        [SerializeField] private TextMeshProUGUI tournamentTimeRemainingText;
+        [SerializeField] private TextMeshProUGUI tournamentNextRemainingText;
         [SerializeField] private TextMeshProUGUI progressiveOfferRemainingText;
+        [SerializeField] private GameObject topbar2;
+        [SerializeField] private GameObject normalLevelInfo;
+        [SerializeField] private GameObject dailyChallengeLevelInfo;
+        [SerializeField] private TextMeshProUGUI dateText;
+        [SerializeField] private TextMeshProUGUI remainingMovesText;
+        [SerializeField] private GameObject remainingTimeObject;
+        [SerializeField] private TextMeshProUGUI remainingTimeText;
+        [SerializeField] private Image hardImage;
+        [SerializeField] private Button dcBackButton;
 
         public event Action NextBoardButtonClicked;
         public event Action PreviousBoardButtonClicked;
@@ -61,8 +74,13 @@ namespace Gameplay
         public event Action RewardedCoinClicked;
         public event Action ProgressiveOfferClicked;
         public event Action DailyChallengeButtonClicked;
+        public event Action DailyChallengeBackButtonClicked;
         public event Action ProgressiveOfferRefreshRequested;
         public event Action LevelProgressFillCompleted;
+        public event Action TournamentButtonClicked;
+        public event Action TournamentRefreshRequested;
+        public event Action<float> DailyChallengeTicked;
+        public event Action<bool> DailyChallengeMoveCompleted;
 
         private Tween _levelProgressFillTween;
         private bool _hasXpFlightLevelUpdate;
@@ -70,6 +88,7 @@ namespace Gameplay
         private bool _hasPendingLevelProgress;
         private bool _isCompletingLevel;
         private float _pendingLevelProgress;
+        private bool _isDailyChallenge;
 
         private void Start()
         {
@@ -93,12 +112,21 @@ namespace Gameplay
             goldButton.onClick.AddListener(OnGoldButtonClicked);
             progressiveOfferButton.onClick.AddListener(() => ProgressiveOfferClicked?.Invoke());
             dailyChallengeButton.onClick.AddListener(() => DailyChallengeButtonClicked?.Invoke());
+            dcBackButton.onClick.AddListener(() => DailyChallengeBackButtonClicked?.Invoke());
+            tournamentButton.onClick.AddListener(() => TournamentButtonClicked?.Invoke());
         }
 
         private void Update()
         {
+            if (_isDailyChallenge)
+            {
+                DailyChallengeTicked?.Invoke(Time.unscaledDeltaTime);
+                return;
+            }
+
             LivesRefreshRequested?.Invoke();
             ProgressiveOfferRefreshRequested?.Invoke();
+            TournamentRefreshRequested?.Invoke();
         }
 
         public void SetProgressiveOffer(TimeSpan remaining, bool isAvailable)
@@ -107,6 +135,29 @@ namespace Gameplay
             if (isAvailable)
                 progressiveOfferRemainingText.SetText(
                     $"{(int)remaining.TotalHours:00}:{remaining.Minutes:00}:{remaining.Seconds:00}");
+        }
+
+        public void SetTournament(
+            bool isUnlocked,
+            bool isActive,
+            bool isAvailable,
+            TimeSpan activeRemainingTime,
+            TimeSpan nextTournamentRemainingTime)
+        {
+            tournamentButton.gameObject.SetActive(isUnlocked);
+            tournamentButton.interactable = isActive || isAvailable;
+            tournamentTimeRemainingText.gameObject.SetActive(isUnlocked && isActive);
+            tournamentNextRemainingText.gameObject.SetActive(isUnlocked && !isActive);
+
+            if (isActive)
+            {
+                tournamentTimeRemainingText.SetText(
+                    $"{(int)activeRemainingTime.TotalHours:00}:{activeRemainingTime.Minutes:00}:{activeRemainingTime.Seconds:00}");
+                return;
+            }
+
+            tournamentNextRemainingText.SetText(
+                $"{(int)nextTournamentRemainingTime.TotalHours:00}:{nextTournamentRemainingTime.Minutes:00}:{nextTournamentRemainingTime.Seconds:00}");
         }
 
         public void ShowInitialOutOfMovesAfterDelay()
@@ -175,7 +226,67 @@ namespace Gameplay
             board.XpFlightStarted += OnXpFlightStarted;
             board.FirstXpIconReachedTarget -= OnFirstXpIconReachedTarget;
             board.FirstXpIconReachedTarget += OnFirstXpIconReachedTarget;
+            board.DailyChallengeMoveCompleted -= OnDailyChallengeMoveCompleted;
+            board.DailyChallengeMoveCompleted += OnDailyChallengeMoveCompleted;
             board.Initialize(boardState);
+        }
+
+        public void SetDailyChallengeBoard(DailyChallengePuzzleData puzzle)
+        {
+            _isDailyChallenge = true;
+            board.SetDailyChallengeMode(true);
+            topbar2.SetActive(false);
+            normalLevelInfo.SetActive(false);
+            dailyChallengeLevelInfo.SetActive(true);
+            hardImage.gameObject.SetActive(puzzle.Difficulty == DailyChallengeDifficulty.Hard);
+            dealButton.gameObject.SetActive(false);
+            shuffleBoosterButton.gameObject.SetActive(false);
+            hammerBoosterButton.gameObject.SetActive(false);
+            handBoosterButton.gameObject.SetActive(true);
+            autoPlayButton.gameObject.SetActive(true);
+            stopAutoPlayButton.gameObject.SetActive(true);
+            dailyChallengeButton.gameObject.SetActive(false);
+            dcBackButton.gameObject.SetActive(true);
+            progressiveOfferButton.gameObject.SetActive(false);
+            tournamentButton.gameObject.SetActive(false);
+            SetBoard(puzzle.CreateBoardState());
+        }
+
+        public void SetNormalGameplayMode()
+        {
+            _isDailyChallenge = false;
+            board.SetDailyChallengeMode(false);
+            topbar2.SetActive(true);
+            normalLevelInfo.SetActive(true);
+            dailyChallengeLevelInfo.SetActive(false);
+            dealButton.gameObject.SetActive(true);
+            shuffleBoosterButton.gameObject.SetActive(true);
+            hammerBoosterButton.gameObject.SetActive(true);
+            handBoosterButton.gameObject.SetActive(true);
+            autoPlayButton.gameObject.SetActive(true);
+            dailyChallengeButton.gameObject.SetActive(true);
+            dcBackButton.gameObject.SetActive(false);
+        }
+
+        public void SetDailyChallengeProgress(
+            string dateText,
+            DailyChallengeFailCondition failCondition,
+            int currentMoveCount,
+            int moveLimit,
+            int remainingSeconds)
+        {
+            this.dateText.SetText(dateText);
+            var hasMoveLimit = failCondition == DailyChallengeFailCondition.MoveLimit;
+            remainingMovesText.gameObject.SetActive(hasMoveLimit);
+            remainingTimeObject.SetActive(!hasMoveLimit);
+
+            if (hasMoveLimit)
+            {
+                remainingMovesText.SetText($"Moves {moveLimit - currentMoveCount}");
+                return;
+            }
+
+            remainingTimeText.SetText(TimeSpan.FromSeconds(remainingSeconds).ToString(@"mm\:ss"));
         }
 
         public void SetRewardedCoinLevel(int level)
@@ -432,6 +543,11 @@ namespace Gameplay
         private void OnDealExecuted(DealStrategyType dealStrategyType)
         {
             debugDealtTypeText.SetText(dealStrategyType.ToString());
+        }
+
+        private void OnDailyChallengeMoveCompleted(bool solved)
+        {
+            DailyChallengeMoveCompleted?.Invoke(solved);
         }
 
         private void PlayHammerAnimation(Slot targetSlot)

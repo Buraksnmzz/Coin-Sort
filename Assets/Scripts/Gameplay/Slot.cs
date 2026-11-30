@@ -13,6 +13,7 @@ namespace Gameplay
         [SerializeField] private GameObject lockedRoot;
         [SerializeField] private GameObject unlockableRoot;
         [SerializeField] private GameObject rentableRoot;
+        [SerializeField] private GameObject completedRoot;
         [SerializeField] private TextMeshProUGUI unlockCoinCostText;
         [SerializeField] private TextMeshProUGUI automaticUnlockLevelText;
         [SerializeField] private TextMeshProUGUI rentalTimerText;
@@ -20,6 +21,7 @@ namespace Gameplay
         public event Action<Slot> Clicked;
 
         public bool IsUnlocked { get; private set; }
+        public bool IsCompleted { get; private set; }
         public int CoinCount => coinParent.childCount;
         public int AvailableCoinCapacity(int capacity)
         {
@@ -35,11 +37,13 @@ namespace Gameplay
         {
             ClearCoins();
             IsUnlocked = slotState.Type == SlotType.Unlocked;
+            IsCompleted = slotState.Type == SlotType.Completed;
 
             unlockedRoot.SetActive(IsUnlocked);
             lockedRoot.SetActive(slotState.Type == SlotType.Locked);
             unlockableRoot.SetActive(slotState.Type == SlotType.Unlockable);
             rentableRoot.SetActive(slotState.Type == SlotType.Rentable);
+            completedRoot.SetActive(IsCompleted);
             if (slotState.Type == SlotType.Rentable)
             {
                 rentalTimerText.gameObject.SetActive(false);
@@ -60,19 +64,34 @@ namespace Gameplay
         public void Unlock()
         {
             IsUnlocked = true;
+            IsCompleted = false;
             unlockedRoot.SetActive(true);
             lockedRoot.SetActive(false);
             unlockableRoot.SetActive(false);
             rentableRoot.SetActive(false);
+            completedRoot.SetActive(false);
+        }
+
+        public void Complete()
+        {
+            IsUnlocked = false;
+            IsCompleted = true;
+            unlockedRoot.SetActive(false);
+            lockedRoot.SetActive(false);
+            unlockableRoot.SetActive(false);
+            rentableRoot.SetActive(false);
+            completedRoot.SetActive(true);
         }
 
         public void SetUnlockable(int unlockCoinCost, int automaticUnlockLevel)
         {
             IsUnlocked = false;
+            IsCompleted = false;
             unlockedRoot.SetActive(false);
             lockedRoot.SetActive(false);
             unlockableRoot.SetActive(true);
             rentableRoot.SetActive(false);
+            completedRoot.SetActive(false);
             unlockCoinCostText.SetText("{0}", unlockCoinCost);
             automaticUnlockLevelText.SetText("{0}", automaticUnlockLevel);
         }
@@ -80,10 +99,12 @@ namespace Gameplay
         public void SetRentable()
         {
             IsUnlocked = false;
+            IsCompleted = false;
             unlockedRoot.SetActive(false);
             lockedRoot.SetActive(false);
             unlockableRoot.SetActive(false);
             rentableRoot.SetActive(true);
+            completedRoot.SetActive(false);
             rentalTimerText.gameObject.SetActive(false);
         }
 

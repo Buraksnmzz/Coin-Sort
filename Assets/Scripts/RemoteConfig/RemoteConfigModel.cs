@@ -21,6 +21,8 @@ namespace GameConfig
         public int winRewardCoins = 10;
         public readonly int completeMonthCoinReward = 250;
         public int dailyChallengeUnlockLevel = 30;
+        public int tournamentUnlockLevel = 2;
+        public int tournamentWinCoinPrize = 2500;
         public CatalogProduct beginnerPackReward = new CatalogProduct
         {
             id = ProductIds.BeginnerPack,

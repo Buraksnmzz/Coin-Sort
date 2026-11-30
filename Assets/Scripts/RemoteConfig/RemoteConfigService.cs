@@ -74,6 +74,8 @@ namespace RemoteConfig
                 ApplyInt(root, "sticky_unlock_level", v => _remoteConfigModel.stickyUnlockLevel = v);
                 ApplyInt(root, "iced_unlock_level", v => _remoteConfigModel.icedUnlockLevel = v);
                 ApplyInt(root, "daily_challenge_unlock_level", v => _remoteConfigModel.dailyChallengeUnlockLevel = v);
+                ApplyInt(root, "tournament_unlock_level", v => _remoteConfigModel.tournamentUnlockLevel = v);
+                ApplyInt(root, "tournament_win_coin_prize", v => _remoteConfigModel.tournamentWinCoinPrize = v);
                 _savedDataService.SaveData(_remoteConfigModel);
                 SetCollectibleModel();
                 return true;

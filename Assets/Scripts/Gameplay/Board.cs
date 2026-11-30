@@ -103,6 +103,7 @@ namespace Gameplay
         private float _rewardedRemainingSeconds;
         private int _rewardedCoinLevel;
         private bool _rewardedClaimPending;
+        private bool _isDailyChallenge;
 
         public event System.Action<IReadOnlyList<int>> CoinsCreated;
         public event System.Action<Slot> HammerTargetSelected;
@@ -113,6 +114,7 @@ namespace Gameplay
         public event System.Action RewardedCoinClicked;
         public event System.Action XpFlightStarted;
         public event System.Action FirstXpIconReachedTarget;
+        public event System.Action<bool> DailyChallengeMoveCompleted;
 
         public int HighestTier => GetHighestTier();
 
@@ -216,6 +218,13 @@ namespace Gameplay
             for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
             {
                 var slot = slots[slotIndex];
+                var isActiveSlot = slotIndex < boardState.Slots.Count;
+                slot.gameObject.SetActive(isActiveSlot);
+                if (!isActiveSlot)
+                {
+                    continue;
+                }
+
                 var slotState = boardState.Slots[slotIndex];
 
                 slot.Clicked -= OnSlotClicked;
@@ -242,8 +251,24 @@ namespace Gameplay
                 }
             }
 
+            if (_isDailyChallenge)
+            {
+                foreach (var slot in slots)
+                {
+                    if (slot.gameObject.activeSelf)
+                    {
+                        RevealTopHiddenCoins(slot);
+                    }
+                }
+            }
+
             UpdateRetiredCoins();
             BoardStateChanged?.Invoke(CreateBoardState());
+        }
+
+        public void SetDailyChallengeMode(bool isDailyChallenge)
+        {
+            _isDailyChallenge = isDailyChallenge;
         }
 
         private void OnDestroy()
@@ -260,7 +285,7 @@ namespace Gameplay
 
         private void OnSlotClicked(Slot slot)
         {
-            if (_rewardedClaimPending || _isBoardAnimating || _slotAnimations.ContainsKey(slot) ||
+            if (slot.IsCompleted || _rewardedClaimPending || _isBoardAnimating || _slotAnimations.ContainsKey(slot) ||
                 (_selectionAnimation != null && !slot.IsUnlocked))
             {
                 return;
@@ -359,6 +384,12 @@ namespace Gameplay
 
                 if (moves.Count == 0)
                 {
+                    if (_isDailyChallenge)
+                    {
+                        StopAutoPlay();
+                        yield break;
+                    }
+
                     DealForAutoPlay();
 
                     if (!CanContinuePlaying())
@@ -726,6 +757,29 @@ namespace Gameplay
                 RevealTopHiddenCoins(sourceSlot);
                 _transferringCoins.Remove(targetSlot);
                 _slotAnimations.Remove(targetSlot);
+                if (_isDailyChallenge)
+                {
+                    if (IsDailyChallengeSlotCompleted(targetSlot))
+                    {
+                        targetSlot.Complete();
+                        UpdateSlotType(
+                            System.Array.IndexOf(slots, targetSlot),
+                            SlotType.Completed,
+                            0);
+                    }
+
+                    var solved = IsDailyChallengeSolved();
+                    DailyChallengeMoveCompleted?.Invoke(solved);
+                    if (solved)
+                    {
+                        CompleteCoinOperation(createdTiers);
+                        return;
+                    }
+
+                    CompleteCoinOperation(createdTiers);
+                    return;
+                }
+
                 TryMergeTargetStack(targetSlot, upgradedTiers =>
                 {
                     createdTiers.AddRange(upgradedTiers);
@@ -1318,7 +1372,7 @@ namespace Gameplay
 
         private void TrySpawnRewardedPack()
         {
-            if (_rewardedCoinLevel < RewardedUnlockLevel || _rewardedSlot != null ||
+            if (_isDailyChallenge || _rewardedCoinLevel < RewardedUnlockLevel || _rewardedSlot != null ||
                 _rewardedSpawnAnimation != null ||
                 Time.time - _rewardedSpawnTime < RewardedCooldownSeconds)
             {
@@ -2249,9 +2303,9 @@ namespace Gameplay
 
         private BoardState CreateShuffledBoardState(List<List<CoinState>> shuffledSlots)
         {
-            var slotStates = new List<SlotState>(slots.Length);
+            var slotStates = new List<SlotState>(_boardState.Slots.Count);
 
-            for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
+            for (var slotIndex = 0; slotIndex < _boardState.Slots.Count; slotIndex++)
             {
                 var slotState = _boardState.Slots[slotIndex];
                 slotStates.Add(new SlotState(
@@ -2426,9 +2480,9 @@ namespace Gameplay
 
         private BoardState CreateBoardState()
         {
-            var slotStates = new List<SlotState>(slots.Length);
+            var slotStates = new List<SlotState>(_boardState.Slots.Count);
 
-            for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
+            for (var slotIndex = 0; slotIndex < _boardState.Slots.Count; slotIndex++)
             {
                 var slot = slots[slotIndex];
                 var coins = new List<CoinState>();
@@ -2544,6 +2598,48 @@ namespace Gameplay
             }
 
             return stackCount;
+        }
+
+        private static bool IsDailyChallengeSlotCompleted(Slot slot)
+        {
+            if (slot.CoinCount != MergeStackSize)
+            {
+                return false;
+            }
+
+            var tier = slot.GetCoin(0).Tier;
+            for (var coinIndex = 0; coinIndex < slot.CoinCount; coinIndex++)
+            {
+                var coin = slot.GetCoin(coinIndex);
+                if (coin.Type != CoinType.Standard || coin.Tier != tier)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool IsDailyChallengeSolved()
+        {
+            var hasCompletedSlot = false;
+
+            foreach (var slot in slots)
+            {
+                if (!slot.gameObject.activeSelf || slot.CoinCount == 0)
+                {
+                    continue;
+                }
+
+                if (!IsDailyChallengeSlotCompleted(slot))
+                {
+                    return false;
+                }
+
+                hasCompletedSlot = true;
+            }
+
+            return hasCompletedSlot;
         }
 
         private int GetHighestTier()

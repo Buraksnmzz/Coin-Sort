@@ -6,6 +6,7 @@ using Collectible;
 using GameConfig;
 using Gameplay;
 using Newtonsoft.Json;
+using Tournament;
 using UI.Settings;
 using UnityEngine;
 
@@ -32,6 +33,7 @@ namespace SavedData
             var boosterModel = LoadData<BoosterModel>();
             var remoteConfigModel = LoadData<RemoteConfigModel>();
             var levelProgressModel = LoadData<LevelProgressModel>();
+            var tournamentModel = LoadData<TournamentModel>();
 
         }
         public T GetModel<T>() where T : IModel

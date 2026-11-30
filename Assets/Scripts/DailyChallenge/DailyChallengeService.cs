@@ -6,6 +6,7 @@ using System.IO;
 using DailyChallenge.Award;
 using General;
 using Localization;
+using Newtonsoft.Json;
 using SavedData;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
@@ -17,6 +18,8 @@ namespace DailyChallenge
         private readonly ISavedDataService _savedDataService;
         private readonly ILocalizationService _localizationService;
         private readonly DailyChallengeModel _model;
+        private readonly Dictionary<int, DailyChallengePuzzleData> _puzzleCache =
+            new Dictionary<int, DailyChallengePuzzleData>();
         private bool _hasActiveDailyChallengeGame;
 
         public int InstallYear => _model.InstallYear;
@@ -185,7 +188,54 @@ namespace DailyChallenge
 
         public int GetLevelId(DateTime date)
         {
-            return date.DayOfYear;
+            return GetPuzzleIndex(date);
+        }
+
+        public int GetPuzzleIndex(DateTime date)
+        {
+            if (date.Month == 2 && date.Day == 29)
+            {
+                return 1;
+            }
+
+            return new DateTime(2025, date.Month, date.Day).DayOfYear;
+        }
+
+        public DailyChallengePuzzleData GetPuzzle(DateTime date)
+        {
+            var puzzleIndex = GetPuzzleIndex(date);
+            if (_puzzleCache.TryGetValue(puzzleIndex, out var cachedPuzzle))
+            {
+                return cachedPuzzle;
+            }
+
+            var puzzleAsset = Resources.Load<TextAsset>($"DailyChallenge/Puzzles/day-{puzzleIndex:000}");
+            if (puzzleAsset == null)
+            {
+                throw new FileNotFoundException(
+                    $"Daily Challenge puzzle day-{puzzleIndex:000}.json could not be loaded.");
+            }
+
+            var puzzle = JsonConvert.DeserializeObject<DailyChallengePuzzleData>(puzzleAsset.text);
+            if (puzzle == null)
+            {
+                throw new InvalidDataException(
+                    $"Daily Challenge puzzle day-{puzzleIndex:000}.json is invalid.");
+            }
+
+            _puzzleCache.Add(puzzleIndex, puzzle);
+            return puzzle;
+        }
+
+        public DailyChallengePuzzleData GetPlayedPuzzle()
+        {
+            var playedDate = GetPlayedDate();
+            if (!playedDate.HasValue)
+            {
+                throw new InvalidOperationException("There is no active Daily Challenge date.");
+            }
+
+            return GetPuzzle(playedDate.Value);
         }
 
         public string GetDisplayedMonthText()

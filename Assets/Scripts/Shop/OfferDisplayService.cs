@@ -5,6 +5,13 @@ using UI.Settings;
 
 namespace Shop
 {
+    public enum OfferDisplayResult
+    {
+        None,
+        Welcome,
+        Starter
+    }
+
     public class OfferDisplayService
     {
         private const int WelcomeFirstLevel = 3;
@@ -13,7 +20,7 @@ namespace Shop
         private readonly ISavedDataService _savedDataService = ServiceLocator.GetService<ISavedDataService>();
         private readonly IUIService _uiService = ServiceLocator.GetService<IUIService>();
 
-        public void ShowForLevel(int level, bool isNewSession)
+        public OfferDisplayResult ShowForLevel(int level, bool isNewSession)
         {
             var settings = _savedDataService.GetModel<SettingsModel>();
             if (level == WelcomeFirstLevel && !settings.WelcomeOfferPurchased &&
@@ -23,8 +30,10 @@ namespace Shop
                 {
                     settings.WelcomeOfferFirstShown = true;
                     _savedDataService.SaveData(settings);
+                    return OfferDisplayResult.Welcome;
                 }
-                return;
+
+                return OfferDisplayResult.None;
             }
 
             if (!settings.StarterOfferPurchased && level >= StarterFirstLevel &&
@@ -34,8 +43,11 @@ namespace Shop
                 {
                     settings.StarterOfferFirstShown = true;
                     _savedDataService.SaveData(settings);
+                    return OfferDisplayResult.Starter;
                 }
             }
+
+            return OfferDisplayResult.None;
         }
     }
 }

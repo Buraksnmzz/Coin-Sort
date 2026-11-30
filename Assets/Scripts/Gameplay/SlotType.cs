@@ -5,6 +5,7 @@ namespace Gameplay
         Unlocked,
         Locked,
         Unlockable,
-        Rentable
+        Rentable,
+        Completed
     }
 }

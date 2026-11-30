@@ -14,6 +14,7 @@ using Snapshot;
 using Sound;
 using UI.General;
 using UI.Settings;
+using Tournament;
 
 public class Installer : MonoBehaviour
 {
@@ -79,6 +80,7 @@ public class Installer : MonoBehaviour
         ServiceLocator.Register<ILevelProgressService>(new LevelProgressService());
         ServiceLocator.Register<IDynamicDifficultyService>(new DynamicDifficultyService());
         ServiceLocator.Register<IDailyChallengeService>(new DailyChallengeService());
+        ServiceLocator.Register<ITournamentService>(new TournamentService());
         var savedDataService = ServiceLocator.GetService<ISavedDataService>();
         if (!savedDataService.GetModel<SettingsModel>().IsNoAds)
             YoogoLabManager.ShowBanner();

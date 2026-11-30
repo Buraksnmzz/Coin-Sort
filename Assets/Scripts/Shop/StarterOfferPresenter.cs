@@ -1,4 +1,5 @@
 using General;
+using General.EventDispatcher;
 using SavedData;
 using UI.General;
 using UI.Settings;
@@ -9,11 +10,13 @@ namespace Shop
     {
         private IUIService _uiService;
         private ISavedDataService _savedDataService;
+        private IEventDispatcherService _eventDispatcherService;
 
         protected override void OnInitialize()
         {
             _uiService = ServiceLocator.GetService<IUIService>();
             _savedDataService = ServiceLocator.GetService<ISavedDataService>();
+            _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
             View.Purchased += OnPurchased;
             View.CloseClicked += OnCloseClicked;
         }
@@ -26,6 +29,7 @@ namespace Shop
         private void OnCloseClicked()
         {
             _uiService.HidePopup<StarterOfferPresenter>();
+            _eventDispatcherService.Dispatch(new StarterOfferClosedSignal());
         }
 
         private void OnPurchased()
@@ -34,6 +38,7 @@ namespace Shop
             settings.StarterOfferPurchased = true;
             _savedDataService.SaveData(settings);
             _uiService.HidePopup<StarterOfferPresenter>();
+            _eventDispatcherService.Dispatch(new StarterOfferClosedSignal());
         }
 
         public override void Cleanup()
@@ -42,5 +47,10 @@ namespace Shop
             View.CloseClicked -= OnCloseClicked;
             base.Cleanup();
         }
+
+    }
+
+    public sealed class StarterOfferClosedSignal : ISignal
+    {
     }
 }

@@ -31,6 +31,9 @@ namespace DailyChallenge
         int GetPlayedLevelId();
         int GetPlayedAttemptCount();
         int GetLevelId(DateTime date);
+        int GetPuzzleIndex(DateTime date);
+        DailyChallengePuzzleData GetPuzzle(DateTime date);
+        DailyChallengePuzzleData GetPlayedPuzzle();
         string GetDisplayedMonthText();
         IReadOnlyList<string> GetAbbreviatedWeekdayNames();
         AwardState GetDisplayedMonthAwardState();
