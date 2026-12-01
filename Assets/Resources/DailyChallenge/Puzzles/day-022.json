@@ -1,0 +1,1298 @@
+{
+  "DayIndex": 22,
+  "Month": 1,
+  "Day": 22,
+  "BoardSize": "Huge",
+  "Difficulty": "Normal",
+  "GridWidth": 5,
+  "GridHeight": 3,
+  "SlotCount": 15,
+  "CoinTypeCount": 13,
+  "MaximumSameTierRun": 5,
+  "BoardData": [
+    {
+      "SlotIndex": 0,
+      "CoinList": [
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 9,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 10,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 1,
+      "CoinList": [
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 9,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 2,
+      "CoinList": [
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 9,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 10,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 3,
+      "CoinList": [
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 8,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 4,
+      "CoinList": [
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 8,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 5,
+      "CoinList": [
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 9,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 9,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 6,
+      "CoinList": [
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 9,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 10,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 7,
+      "CoinList": [
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 4,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 9,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 8,
+      "CoinList": [
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 9,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 10,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 9,
+      "CoinList": [
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 7,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 10,
+      "CoinList": [
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 1,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 2,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 12,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 9,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 11,
+      "CoinList": [
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 3,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 4,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 12,
+      "CoinList": [
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 5,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 9,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 13,
+      "CoinList": [
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 10,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 6,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 8,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 13,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 9,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 10,
+      "IsEmpty": false
+    },
+    {
+      "SlotIndex": 14,
+      "CoinList": [
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 0,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 11,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 1,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 2,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 3,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 7,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 4,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 5,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 6,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        },
+        {
+          "Tier": 8,
+          "CoinCount": 1,
+          "HiddenState": false,
+          "ObstacleState": false,
+          "StackPosition": 7,
+          "IsHiddenGroupCenter": false,
+          "ObstacleGroupId": 0
+        }
+      ],
+      "CoinCount": 8,
+      "IsEmpty": false
+    }
+  ],
+  "HiddenCoinCount": 0,
+  "ReverseMoveCount": 28,
+  "FailCondition": "Timer",
+  "ShortestSolutionLength": 42,
+  "WinRate": 0.57,
+  "TargetWinRatePercent": 57,
+  "Score": 0.0,
+  "MoveLimit": 50,
+  "Timer": 120
+}

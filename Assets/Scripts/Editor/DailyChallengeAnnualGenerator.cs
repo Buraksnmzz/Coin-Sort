@@ -16,7 +16,7 @@ namespace Editor
     public static class DailyChallengeAnnualGenerator
     {
         private const int DayCount = 365;
-        private const int RoundCount = 1;
+        private const int RoundCount = 16;
         private const int CandidateCountPerRound = 400;
         private const int BotPlayCount = 100;
         private const int MinimumReverseMoveCount = 30;
@@ -1303,7 +1303,7 @@ namespace Editor
                     slot[candidate.StartIndex + offset] = new CoinState(
                         coin.Tier,
                         CoinType.Hidden,
-                        offset == 1,
+                        offset == 2,
                         groupId);
                 }
             }

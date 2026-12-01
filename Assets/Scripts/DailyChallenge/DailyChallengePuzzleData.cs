@@ -54,12 +54,17 @@ namespace DailyChallenge
             foreach (var slotData in BoardData)
             {
                 var coins = new List<CoinState>(slotData.CoinList.Count);
-                foreach (var coinData in slotData.CoinList)
+                for (var coinIndex = 0; coinIndex < slotData.CoinList.Count; coinIndex++)
                 {
+                    var coinData = slotData.CoinList[coinIndex];
+                    var isHiddenGroupEnd = coinData.HiddenState &&
+                                           (coinIndex == slotData.CoinList.Count - 1 ||
+                                            !slotData.CoinList[coinIndex + 1].HiddenState ||
+                                            slotData.CoinList[coinIndex + 1].ObstacleGroupId != coinData.ObstacleGroupId);
                     coins.Add(new CoinState(
                         coinData.Tier,
                         coinData.HiddenState ? CoinType.Hidden : CoinType.Standard,
-                        coinData.IsHiddenGroupCenter,
+                        isHiddenGroupEnd,
                         coinData.ObstacleGroupId));
                 }
 

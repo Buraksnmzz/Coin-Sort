@@ -36,6 +36,7 @@ namespace Gameplay
         public void Initialize(SlotState slotState)
         {
             ClearCoins();
+            coinParent.gameObject.SetActive(true);
             IsUnlocked = slotState.Type == SlotType.Unlocked;
             IsCompleted = slotState.Type == SlotType.Completed;
 
@@ -81,6 +82,7 @@ namespace Gameplay
             unlockableRoot.SetActive(false);
             rentableRoot.SetActive(false);
             completedRoot.SetActive(true);
+            coinParent.gameObject.SetActive(false);
         }
 
         public void SetUnlockable(int unlockCoinCost, int automaticUnlockLevel)
