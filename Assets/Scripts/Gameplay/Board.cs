@@ -90,6 +90,8 @@ namespace Gameplay
         private bool _usesEasyDeal;
         private Coroutine _autoPlayCoroutine;
         private int _currentMaxTier;
+        private int _obstacleDealLevel;
+        private int _obstacleDealCount;
         private float _previousTimeScale;
         private bool _usesDynamicDifficultyDeal;
         private HardnessDealConfig _dynamicDifficultyDealConfig;
@@ -115,6 +117,9 @@ namespace Gameplay
         public event System.Action XpFlightStarted;
         public event System.Action FirstXpIconReachedTarget;
         public event System.Action<bool> DailyChallengeMoveCompleted;
+        public event System.Action<Slot> SlotSelected;
+        public event System.Action<Slot, Slot> SlotMoveStarted;
+        public event System.Action<Slot, Slot> SlotMoveCompleted;
 
         public int HighestTier => GetHighestTier();
 
@@ -214,6 +219,8 @@ namespace Gameplay
             _isBoardAnimating = false;
             _boardState = boardState;
             _currentMaxTier = 0;
+            _obstacleDealLevel = 0;
+            _obstacleDealCount = 0;
 
             for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
             {
@@ -323,6 +330,10 @@ namespace Gameplay
             if (_selectedSlot == null)
             {
                 SelectTopStack(slot);
+                if (_selectedSlot == slot)
+                {
+                    SlotSelected?.Invoke(slot);
+                }
                 return;
             }
 
@@ -344,7 +355,13 @@ namespace Gameplay
             {
                 RemoveRewardedPack();
             }
+            SlotMoveStarted?.Invoke(_selectedSlot, slot);
             TransferSelectedCoins(slot);
+        }
+
+        public Slot GetSlot(int index)
+        {
+            return slots[index];
         }
 
         public void ActivateHammerBooster()
@@ -588,6 +605,7 @@ namespace Gameplay
             for (var coinIndex = 0; coinIndex < _selectedCoins.Count; coinIndex++)
             {
                 var coin = _selectedCoins[coinIndex];
+                coin.transform.SetParent(selectedCoinParent, true);
                 coin.SetIgnoredByLayout(true);
                 coin.transform.position = currentPositions[coinIndex];
             }
@@ -597,8 +615,8 @@ namespace Gameplay
 
             for (var coinIndex = 0; coinIndex < _selectedCoins.Count; coinIndex++)
             {
-                sequence.Join(_selectedCoins[coinIndex].MoveStraightTo(targetPositions[coinIndex], _selectionAnimationDuration)
-                    .SetEase(Ease.OutSine));
+                sequence.Join(_selectedCoins[coinIndex].MoveStraightTo(targetPositions[coinIndex], _selectionAnimationDuration * 0.6f)
+                    .SetEase(Ease.OutCubic));
             }
 
             _selectedCoins.Clear();
@@ -609,6 +627,7 @@ namespace Gameplay
             {
                 foreach (var coin in coins)
                 {
+                    coin.transform.SetParent(targetSlot.GetNextCoinParent(), true);
                     coin.SetIgnoredByLayout(false);
                 }
 
@@ -686,6 +705,7 @@ namespace Gameplay
             {
                 var coin = remainingCoins[coinIndex];
                 remainingCoinPositions.Add(coin.transform.position);
+                coin.transform.SetParent(selectedCoinParent, true);
                 coin.SetIgnoredByLayout(true);
                 coin.transform.position = remainingSourcePositions[coinIndex];
             }
@@ -719,6 +739,7 @@ namespace Gameplay
                 {
                     foreach (var coin in remainingCoins)
                     {
+                        coin.transform.SetParent(sourceSlot.GetNextCoinParent(), true);
                         coin.SetIgnoredByLayout(false);
                     }
 
@@ -784,6 +805,7 @@ namespace Gameplay
                 {
                     createdTiers.AddRange(upgradedTiers);
                     CompleteCoinOperation(createdTiers, true);
+                    SlotMoveCompleted?.Invoke(sourceSlot, targetSlot);
                 });
             });
         }
@@ -1077,6 +1099,7 @@ namespace Gameplay
             }
 
             DealExecuted?.Invoke(strategy.Type);
+            _obstacleDealCount++;
             ExecuteDeal(deal.Stacks);
         }
 
@@ -1085,10 +1108,17 @@ namespace Gameplay
             var remoteConfigModel = ServiceLocator.GetService<ISavedDataService>().GetModel<RemoteConfigModel>();
             var levelProgressService = ServiceLocator.GetService<ILevelProgressService>();
             var currentLevel = levelProgressService.CurrentLevel;
+            if (_obstacleDealLevel != currentLevel)
+            {
+                _obstacleDealLevel = currentLevel;
+                _obstacleDealCount = 0;
+            }
+
             _obstacleDealPlanner.Apply(
                 deal,
                 new DealContext(slots, slotCapacity, deal.MaxTier),
                 currentLevel,
+                _obstacleDealCount + 1,
                 remoteConfigModel,
                 ServiceLocator.GetService<ISavedDataService>().GetModel<LevelProgressModel>(),
                 out var obstacleLog);

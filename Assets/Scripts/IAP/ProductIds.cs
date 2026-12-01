@@ -30,6 +30,7 @@ namespace IAP
         public const string ProgressiveTier4 = "coinsort_progressive_tier_4";
         public const string ProgressiveTier5 = "coinsort_progressive_tier_5";
         public const string ProgressiveTier6 = "coinsort_progressive_tier_6";
+        public const string DailyChallengeUnlockAllDays = "coinsort_daily_challenge_unlock_all_days";
 
         public static readonly Dictionary<string, ProductType> ProductTypeMap = new Dictionary<string, ProductType>
         {
@@ -55,7 +56,8 @@ namespace IAP
             { ProgressiveTier3, ProductType.Consumable },
             { ProgressiveTier4, ProductType.Consumable },
             { ProgressiveTier5, ProductType.Consumable },
-            { ProgressiveTier6, ProductType.Consumable }
+            { ProgressiveTier6, ProductType.Consumable },
+            { DailyChallengeUnlockAllDays, ProductType.NonConsumable }
         };
     }
 }

@@ -242,10 +242,16 @@ namespace Gameplay
                     $"Smart Deal trap scores=[{risks}], candidates={candidates.Count}, states={evaluatedStateCount}, deadPruned={deadPrunedCount}, duration={durationMilliseconds}ms");
             }
 
-            private static Board.DealPlan CreateFallbackPlan(DealContext context, string reason)
+            private Board.DealPlan CreateFallbackPlan(DealContext context, string reason)
             {
                 UnityEngine.Debug.LogWarning($"Smart Deal fell back to Basic Deal: {reason}");
-                return DealStrategyUtility.CreateBasicPlan(context, false);
+                var plan = DealStrategyUtility.CreateBasicPlan(context, false);
+                if (plan != null)
+                {
+                    _applyObstaclePlan(plan);
+                }
+
+                return plan;
             }
 
             private static string CreatePlanHash(Board.DealPlan plan, DealContext context)

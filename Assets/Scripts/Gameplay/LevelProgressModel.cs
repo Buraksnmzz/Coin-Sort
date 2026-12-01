@@ -27,6 +27,7 @@ namespace Gameplay
         public long DdaLastAttemptUtcTicks;
         public int DdaObstacleStage;
         public int DdaConsecutiveMaximumDifficultyWins;
+        public bool TutorialCompleted;
     }
 
     [Serializable]

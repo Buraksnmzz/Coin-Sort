@@ -19,6 +19,7 @@ namespace Shop
     {
         NoAds,
         Pack,
-        Coin
+        Coin,
+        DailyChallenge
     }
 }

@@ -21,6 +21,7 @@ namespace DailyChallenge
         private readonly Dictionary<int, DailyChallengePuzzleData> _puzzleCache =
             new Dictionary<int, DailyChallengePuzzleData>();
         private bool _hasActiveDailyChallengeGame;
+        private bool _areAllDaysUnlocked;
 
         public int InstallYear => _model.InstallYear;
         public int InstallMonth => _model.InstallMonth;
@@ -145,6 +146,17 @@ namespace DailyChallenge
                 return null;
 
             return new DateTime(_model.SelectedYear, _model.SelectedMonth, _model.SelectedDay);
+        }
+
+        public void SetAllDaysUnlocked(bool isUnlocked)
+        {
+            _areAllDaysUnlocked = isUnlocked;
+        }
+
+        public bool IsSelectedDayRewardedVideoRequired()
+        {
+            var selectedDate = GetSelectedDate();
+            return selectedDate.HasValue && selectedDate.Value.Date < DateTime.Today && !_areAllDaysUnlocked;
         }
 
         public DateTime? GetPlayedDate()
@@ -550,7 +562,10 @@ namespace DailyChallenge
         private bool IsActive(DateTime date)
         {
             var normalizedDate = date.Date;
-            return normalizedDate >= FirstAvailableMonthDate && normalizedDate <= DateTime.Today;
+            var lastActiveDate = _areAllDaysUnlocked
+                ? CurrentMonthDate.AddMonths(1).AddDays(-1)
+                : DateTime.Today;
+            return normalizedDate >= FirstAvailableMonthDate && normalizedDate <= lastActiveDate;
         }
 
         private static DateTime GetInstallMonthDate()

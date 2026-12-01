@@ -35,6 +35,8 @@ namespace Shop
                 View.ShowPack(Data.coinReward, Data.fanReward,  Data.handReward, Data.hammerReward, Data.livesReward, Data.isNoAds);
             else if (Data.rewardType == RewardType.Coin)
                 View.ShowCoin(Data.coinReward);
+            else if (Data.rewardType == RewardType.DailyChallenge)
+                View.ShowDailyChallenge();
         }
     }
 }

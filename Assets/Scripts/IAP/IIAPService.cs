@@ -7,6 +7,7 @@ namespace IAP
     {
         void Purchase(string productId,  Action<bool> onComplete);
         string GetLocalizedPrice(string productId);
+        bool IsPurchased(string productId);
         void RestorePurchasesIOS();
         bool IsInitialized { get; }
     }

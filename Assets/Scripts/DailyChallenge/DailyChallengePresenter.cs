@@ -1,6 +1,8 @@
 using DailyChallenge.Award;
 using Gameplay;
 using General;
+using IAP;
+using Shop;
 using UI.General;
 
 namespace DailyChallenge
@@ -9,13 +11,18 @@ namespace DailyChallenge
     {
         private IDailyChallengeService _dailyChallengeService;
         private IUIService _uiService;
+        private IAdsService _adsService;
+        private IIAPService _iapService;
         private bool _shouldShowCompletedReward;
+        private bool _areAllDaysUnlocked;
 
         protected override void OnInitialize()
         {
             base.OnInitialize();
             _dailyChallengeService = ServiceLocator.GetService<IDailyChallengeService>();
             _uiService = ServiceLocator.GetService<IUIService>();
+            _adsService = ServiceLocator.GetService<IAdsService>();
+            _iapService = ServiceLocator.GetService<IIAPService>();
             View.PreviousMonthClicked += OnPreviousMonthClicked;
             View.NextMonthClicked += OnNextMonthClicked;
             View.PlayClicked += OnPlayClicked;
@@ -26,6 +33,7 @@ namespace DailyChallenge
             View.DebugCompleteAllDaysClicked += OnDebugCompleteAllDaysClicked;
             View.BackButtonClicked += OnBackButtonClicked;
             View.CompletedDayPulseCompleted += OnCompletedDayPulseCompleted;
+            View.UnlockAllDaysClicked += OnUnlockAllDaysClicked;
         }
 
         private void OnAwardsClicked()
@@ -43,6 +51,8 @@ namespace DailyChallenge
         public override void ViewShown()
         {
             base.ViewShown();
+            _areAllDaysUnlocked = _iapService.IsPurchased(ProductIds.DailyChallengeUnlockAllDays);
+            _dailyChallengeService.SetAllDaysUnlocked(_areAllDaysUnlocked);
             _dailyChallengeService.SelectLatestPlayableUncompletedDayFromCurrentDate();
             RefreshView();
         }
@@ -61,6 +71,7 @@ namespace DailyChallenge
                 View.AwardsClicked -= OnAwardsClicked;
                 View.BackButtonClicked -= OnBackButtonClicked;
                 View.CompletedDayPulseCompleted -= OnCompletedDayPulseCompleted;
+                View.UnlockAllDaysClicked -= OnUnlockAllDaysClicked;
             }
 
             base.Cleanup();
@@ -90,9 +101,53 @@ namespace DailyChallenge
             if (selectedDay == null || !selectedDay.Active)
                 return;
 
+            if (_dailyChallengeService.IsSelectedDayRewardedVideoRequired())
+            {
+                if (!_adsService.IsRewardedAvailable())
+                    return;
+
+                _adsService.GetReward(OnRewardedVideoCompleted);
+                return;
+            }
+
+            StartSelectedDayGame();
+        }
+
+        private void OnRewardedVideoCompleted(bool success)
+        {
+            if (success)
+                StartSelectedDayGame();
+        }
+
+        private void StartSelectedDayGame()
+        {
             _dailyChallengeService.StartSelectedDayGame();
             _uiService.HidePopup<DailyChallengePresenter>();
             _uiService.ShowPopup<GameplayPresenter>();
+        }
+
+        private void OnUnlockAllDaysClicked()
+        {
+            View.SetUnlockAllDaysButton(true, false);
+            _iapService.Purchase(ProductIds.DailyChallengeUnlockAllDays, OnUnlockAllDaysPurchaseCompleted);
+        }
+
+        private void OnUnlockAllDaysPurchaseCompleted(bool success)
+        {
+            if (!success)
+            {
+                View.SetUnlockAllDaysButton(true, true);
+                return;
+            }
+
+            _areAllDaysUnlocked = true;
+            _dailyChallengeService.SetAllDaysUnlocked(true);
+            RefreshView();
+            _uiService.ShowPopup<ShopRewardPresenter, ShopRewardData>(new ShopRewardData
+            {
+                rewardType = RewardType.DailyChallenge,
+                isOffer = true
+            });
         }
 
         private void OnDebugCompleteDayClicked()
@@ -130,6 +185,12 @@ namespace DailyChallenge
                 _dailyChallengeService.GetTotalCountInDisplayedMonth());
             View.SetAward(_dailyChallengeService.DisplayedMonthDate.Month, _dailyChallengeService.GetDisplayedMonthAwardState());
             View.SetPlayButton(selectedDay != null && selectedDay.Active && !selectedDay.Completed);
+            View.SetPlayButtonVideoIcon(
+                selectedDay != null
+                && selectedDay.Active
+                && !selectedDay.Completed
+                && _dailyChallengeService.IsSelectedDayRewardedVideoRequired());
+            View.SetUnlockAllDaysButton(!_areAllDaysUnlocked, true);
             View.SetDays(_dailyChallengeService.GetCalendarGrid());
         }
 

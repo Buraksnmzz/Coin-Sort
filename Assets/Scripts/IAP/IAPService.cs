@@ -82,6 +82,15 @@ namespace IAP
             return string.Empty;
         }
 
+        public bool IsPurchased(string productId)
+        {
+            if (!IsInitialized || m_StoreController == null)
+                return false;
+
+            var product = m_StoreController.products.WithID(productId);
+            return product != null && product.hasReceipt;
+        }
+
         private async void InitializePurchasing()
         {
             if (IsInitialized) return;

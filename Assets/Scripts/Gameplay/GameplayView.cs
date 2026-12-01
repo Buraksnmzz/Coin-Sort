@@ -13,6 +13,7 @@ namespace Gameplay
     public class GameplayView : BaseView
     {
         private const float LevelProgressFillDuration = 0.5f;
+        private const float TutorialStartDelay = 1f;
 
         [SerializeField] private Board board;
         [SerializeField] private TextMeshProUGUI levelText;
@@ -56,6 +57,15 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI remainingTimeText;
         [SerializeField] private Image hardImage;
         [SerializeField] private Button dcBackButton;
+        [SerializeField] private GameObject tutorialMaskImage;
+        [SerializeField] private TextMeshProUGUI tutorialInfoText;
+        [SerializeField] private Transform handImage;
+        [SerializeField] private GridLayoutGroup boardGridLayoutGroup;
+        [SerializeField] private VerticalLayoutGroup gameplayVerticalLayoutGroup;
+        [SerializeField] private RectTransform topbar1;
+        [SerializeField] private RectTransform bottomBar;
+        [SerializeField] private Vector3 tutorialHandOffset;
+        [SerializeField] private float tutorialBarAnimationDuration = 0.5f;
 
         public event Action NextBoardButtonClicked;
         public event Action PreviousBoardButtonClicked;
@@ -81,6 +91,7 @@ namespace Gameplay
         public event Action TournamentRefreshRequested;
         public event Action<float> DailyChallengeTicked;
         public event Action<bool> DailyChallengeMoveCompleted;
+        public event Action TutorialCompleted;
 
         private Tween _levelProgressFillTween;
         private bool _hasXpFlightLevelUpdate;
@@ -89,6 +100,37 @@ namespace Gameplay
         private bool _isCompletingLevel;
         private float _pendingLevelProgress;
         private bool _isDailyChallenge;
+        private bool _isTutorialActive;
+        private int _tutorialStepIndex;
+        private Transform _highlightedTutorialTarget;
+        private Transform _highlightedTutorialTargetParent;
+        private int _highlightedTutorialTargetSiblingIndex;
+        private Transform _tutorialHandParent;
+        private int _tutorialHandSiblingIndex;
+        private Vector2 _topbar1Position;
+        private Vector2 _topbar2Position;
+        private Vector2 _bottomBarPosition;
+
+        private static readonly int[] TutorialSlotSequence =
+        {
+            0, 1,
+            2, 1,
+            1, 0,
+            2, 0,
+            0, 3,
+            4, 3
+        };
+
+        protected override void Awake()
+        {
+            base.Awake();
+            tutorialMaskImage.SetActive(false);
+            tutorialInfoText.gameObject.SetActive(false);
+            handImage.gameObject.SetActive(false);
+            handImage.GetComponent<Image>().raycastTarget = false;
+            _tutorialHandParent = handImage.parent;
+            _tutorialHandSiblingIndex = handImage.GetSiblingIndex();
+        }
 
         private void Start()
         {
@@ -228,7 +270,132 @@ namespace Gameplay
             board.FirstXpIconReachedTarget += OnFirstXpIconReachedTarget;
             board.DailyChallengeMoveCompleted -= OnDailyChallengeMoveCompleted;
             board.DailyChallengeMoveCompleted += OnDailyChallengeMoveCompleted;
+            board.SlotSelected -= OnTutorialSlotSelected;
+            board.SlotSelected += OnTutorialSlotSelected;
+            board.SlotMoveStarted -= OnTutorialSlotMoveStarted;
+            board.SlotMoveStarted += OnTutorialSlotMoveStarted;
+            board.SlotMoveCompleted -= OnTutorialSlotMoveCompleted;
+            board.SlotMoveCompleted += OnTutorialSlotMoveCompleted;
             board.Initialize(boardState);
+        }
+
+        public void PrepareTutorial()
+        {
+            topbar1.gameObject.SetActive(false);
+            topbar2.SetActive(false);
+            bottomBar.gameObject.SetActive(false);
+        }
+
+        public void StartTutorial()
+        {
+            StartCoroutine(StartTutorialAfterDelay());
+        }
+
+        private IEnumerator StartTutorialAfterDelay()
+        {
+            yield return new WaitForSeconds(TutorialStartDelay);
+            _isTutorialActive = true;
+            _tutorialStepIndex = 0;
+            boardGridLayoutGroup.enabled = false;
+            ShowTutorialSlotStep();
+        }
+
+        private void OnTutorialSlotSelected(Slot slot)
+        {
+            if (!_isTutorialActive || _tutorialStepIndex >= TutorialSlotSequence.Length ||
+                slot != board.GetSlot(TutorialSlotSequence[_tutorialStepIndex]) ||
+                _tutorialStepIndex % 2 != 0)
+            {
+                return;
+            }
+
+            RestoreTutorialTarget();
+            _tutorialStepIndex++;
+            ShowTutorialSlotStep();
+        }
+
+        private void OnTutorialSlotMoveStarted(Slot sourceSlot, Slot targetSlot)
+        {
+            if (!_isTutorialActive || _tutorialStepIndex >= TutorialSlotSequence.Length ||
+                targetSlot != board.GetSlot(TutorialSlotSequence[_tutorialStepIndex]) ||
+                _tutorialStepIndex % 2 == 0)
+            {
+                return;
+            }
+
+            RestoreTutorialTarget();
+            handImage.gameObject.SetActive(false);
+            tutorialInfoText.gameObject.SetActive(false);
+            if (IsTutorialMergeStep())
+            {
+                tutorialMaskImage.SetActive(false);
+            }
+        }
+
+        private void OnTutorialSlotMoveCompleted(Slot sourceSlot, Slot targetSlot)
+        {
+            if (!_isTutorialActive || _tutorialStepIndex >= TutorialSlotSequence.Length ||
+                targetSlot != board.GetSlot(TutorialSlotSequence[_tutorialStepIndex]) ||
+                _tutorialStepIndex % 2 == 0)
+            {
+                return;
+            }
+
+            _tutorialStepIndex++;
+            if (_tutorialStepIndex == TutorialSlotSequence.Length)
+            {
+                ShowTutorialDealStep();
+                return;
+            }
+
+            ShowTutorialSlotStep();
+        }
+
+        private void ShowTutorialSlotStep()
+        {
+            var slot = board.GetSlot(TutorialSlotSequence[_tutorialStepIndex]);
+            HighlightTutorialTarget(slot.transform);
+            ShowTutorialGuidance(
+                slot.transform,
+                _tutorialStepIndex % 2 == 0 ? "Tap To Select" : "Tap To Move");
+        }
+
+        private void ShowTutorialDealStep()
+        {
+            HighlightTutorialTarget(dealButton.transform);
+            ShowTutorialGuidance(dealButton.transform, "Tap To Deal");
+        }
+
+        private void HighlightTutorialTarget(Transform target)
+        {
+            _highlightedTutorialTarget = target;
+            _highlightedTutorialTargetParent = target.parent;
+            _highlightedTutorialTargetSiblingIndex = target.GetSiblingIndex();
+            target.SetParent(panel, true);
+            target.SetAsLastSibling();
+        }
+
+        private void RestoreTutorialTarget()
+        {
+            _highlightedTutorialTarget.SetParent(_highlightedTutorialTargetParent, true);
+            _highlightedTutorialTarget.SetSiblingIndex(_highlightedTutorialTargetSiblingIndex);
+            _highlightedTutorialTarget = null;
+        }
+
+        private void ShowTutorialGuidance(Transform target, string message)
+        {
+            tutorialMaskImage.SetActive(true);
+            tutorialInfoText.gameObject.SetActive(true);
+            handImage.gameObject.SetActive(true);
+            handImage.position = target.position + tutorialHandOffset;
+            handImage.SetParent(panel, true);
+            handImage.SetAsLastSibling();
+            tutorialInfoText.SetText(message);
+        }
+
+        private bool IsTutorialMergeStep()
+        {
+            return _tutorialStepIndex == 3 || _tutorialStepIndex == 7 || _tutorialStepIndex == 11;
         }
 
         public void SetDailyChallengeBoard(DailyChallengePuzzleData puzzle)
@@ -483,6 +650,54 @@ namespace Gameplay
         private void OnDealButtonClicked()
         {
             board.Deal();
+            if (_isTutorialActive && _tutorialStepIndex == TutorialSlotSequence.Length)
+            {
+                CompleteTutorial();
+            }
+        }
+
+        private void CompleteTutorial()
+        {
+            RestoreTutorialTarget();
+            _isTutorialActive = false;
+            tutorialMaskImage.SetActive(false);
+            handImage.gameObject.SetActive(false);
+            handImage.SetParent(_tutorialHandParent, true);
+            handImage.SetSiblingIndex(_tutorialHandSiblingIndex);
+            tutorialInfoText.gameObject.SetActive(false);
+            boardGridLayoutGroup.enabled = true;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(boardGridLayoutGroup.GetComponent<RectTransform>());
+            topbar1.gameObject.SetActive(true);
+            topbar2.SetActive(true);
+            bottomBar.gameObject.SetActive(true);
+            Canvas.ForceUpdateCanvases();
+            var topbar2Transform = (RectTransform)topbar2.transform;
+            _topbar1Position = topbar1.anchoredPosition;
+            _topbar2Position = topbar2Transform.anchoredPosition;
+            _bottomBarPosition = bottomBar.anchoredPosition;
+            gameplayVerticalLayoutGroup.enabled = false;
+            DOTween.Sequence()
+                .Join(CreateTutorialBarTween(topbar1, _topbar1Position, Vector2.up * topbar1.rect.height))
+                .Join(CreateTutorialBarTween(
+                    topbar2Transform,
+                    _topbar2Position,
+                    Vector2.up * topbar2Transform.rect.height))
+                .Join(CreateTutorialBarTween(bottomBar, _bottomBarPosition, Vector2.down * bottomBar.rect.height))
+                .SetLink(gameObject)
+                .OnComplete(() =>
+                {
+                    gameplayVerticalLayoutGroup.enabled = true;
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(
+                        gameplayVerticalLayoutGroup.GetComponent<RectTransform>());
+                });
+            TutorialCompleted?.Invoke();
+        }
+
+        private Tween CreateTutorialBarTween(RectTransform bar, Vector2 targetPosition, Vector2 hiddenOffset)
+        {
+            bar.anchoredPosition = targetPosition + hiddenOffset;
+            return bar.DOAnchorPos(targetPosition, tutorialBarAnimationDuration)
+                .SetEase(Ease.OutCubic);
         }
 
         private void OnDebugEasyDealButtonClicked()

@@ -19,6 +19,7 @@ namespace DailyChallenge
         public event Action DebugCompleteAllDaysClicked;
         public event Action BackButtonClicked;
         public event Action CompletedDayPulseCompleted;
+        public event Action UnlockAllDaysClicked;
 
         [SerializeField] private Button previousMonthButton;
         [SerializeField] private Button nextMonthButton;
@@ -38,6 +39,8 @@ namespace DailyChallenge
         [SerializeField] private Image awardImageCompleted;
         [SerializeField] private RectTransform rewardParent;
         [SerializeField] private AwardMonthSpriteConfig awardMonthSpriteConfig;
+        [SerializeField] private GameObject playButtonVideoIcon;
+        [SerializeField] private Button unlockAllDaysButton;
 
         private readonly List<DailyChallengeDayView> _dayViews = new List<DailyChallengeDayView>();
 
@@ -51,6 +54,7 @@ namespace DailyChallenge
             debugResetAllDaysButton.onClick.AddListener(() => DebugResetAllDaysClicked?.Invoke());
             debugCompleteAllDaysButton.onClick.AddListener(() => DebugCompleteAllDaysClicked?.Invoke());
             backButton.onClick.AddListener(() => BackButtonClicked?.Invoke());
+            unlockAllDaysButton.onClick.AddListener(() => UnlockAllDaysClicked?.Invoke());
         }
 
         protected override void OnShown()
@@ -94,6 +98,17 @@ namespace DailyChallenge
             {
                 rewardParent.sizeDelta = new Vector2(540, 540);
             }
+        }
+
+        public void SetPlayButtonVideoIcon(bool isActive)
+        {
+            playButtonVideoIcon.SetActive(isActive);
+        }
+
+        public void SetUnlockAllDaysButton(bool isActive, bool isInteractable)
+        {
+            unlockAllDaysButton.gameObject.SetActive(isActive);
+            unlockAllDaysButton.interactable = isInteractable;
         }
 
         public void SetProgress(int completedCount, int totalCount)
@@ -159,6 +174,8 @@ namespace DailyChallenge
                 awardsButton.onClick.RemoveAllListeners();
             if (backButton != null)
                 backButton.onClick.RemoveAllListeners();
+            if (unlockAllDaysButton != null)
+                unlockAllDaysButton.onClick.RemoveAllListeners();
 
             ClearDays();
 

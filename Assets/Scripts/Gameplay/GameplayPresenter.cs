@@ -52,6 +52,7 @@ namespace Gameplay
         private bool _showTournamentStartAfterStarterOffer;
         private bool _tournamentStartCheckedThisSession;
         private long _lastTournamentRefreshSecond = -1;
+        private bool _isTutorialActive;
 
         protected override void OnInitialize()
         {
@@ -69,6 +70,8 @@ namespace Gameplay
             _offerDisplayService = new OfferDisplayService();
             _progressiveOfferService = new ProgressiveOfferService();
             _currentBoardIndex = _levelProgressService.GetBoardIndex();
+            var levelProgressModel = _savedDataService.GetModel<LevelProgressModel>();
+            _isTutorialActive = _levelProgressService.CurrentLevel == 1 && !levelProgressModel.TutorialCompleted;
 
             View.NextBoardButtonClicked += OnNextBoardButtonClicked;
             View.PreviousBoardButtonClicked += OnPreviousBoardButtonClicked;
@@ -94,6 +97,7 @@ namespace Gameplay
             View.TournamentRefreshRequested += RefreshTournament;
             View.DailyChallengeTicked += OnDailyChallengeTicked;
             View.DailyChallengeMoveCompleted += OnDailyChallengeMoveCompleted;
+            View.TutorialCompleted += OnTutorialCompleted;
             _eventDispatcherService.AddListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.AddListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
@@ -103,6 +107,10 @@ namespace Gameplay
             _eventDispatcherService.AddListener<TournamentProgressContinuedSignal>(OnTournamentProgressContinued);
 
             ShowBoard();
+            if (_isTutorialActive)
+            {
+                View.PrepareTutorial();
+            }
             _levelStartSnapshot = _levelProgressService.RestoreLevelStartBoardState(
                 _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel));
             RefreshLives();
@@ -147,6 +155,12 @@ namespace Gameplay
                     StartDailyChallenge();
                 }
 
+                return;
+            }
+
+            if (_isTutorialActive)
+            {
+                View.StartTutorial();
                 return;
             }
 
@@ -223,6 +237,7 @@ namespace Gameplay
             View.TournamentRefreshRequested -= RefreshTournament;
             View.DailyChallengeTicked -= OnDailyChallengeTicked;
             View.DailyChallengeMoveCompleted -= OnDailyChallengeMoveCompleted;
+            View.TutorialCompleted -= OnTutorialCompleted;
             _eventDispatcherService.RemoveListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.RemoveListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.RemoveListener<CoinChangedSignal>(OnCoinChanged);
@@ -277,7 +292,9 @@ namespace Gameplay
         {
             View.SetNormalGameplayMode();
             var generatedBoardState = _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel);
-            var boardState = _levelProgressService.RestoreBoardState(generatedBoardState);
+            var boardState = _isTutorialActive
+                ? generatedBoardState
+                : _levelProgressService.RestoreBoardState(generatedBoardState);
             View.SetBoard(boardState);
             View.SetRewardedCoinLevel(_levelProgressService.CurrentLevel);
             var isNewBoard = _levelProgressService.InitializeBoard(_currentBoardIndex, View.GetHighestBoardTier());
@@ -293,6 +310,14 @@ namespace Gameplay
             TryShowBoosterUnlockPopup();
             _dynamicDifficultyService.UpdateEasyPhase(boardState);
             _dynamicDifficultyService.BeginAttempt();
+        }
+
+        private void OnTutorialCompleted()
+        {
+            _isTutorialActive = false;
+            var levelProgressModel = _savedDataService.GetModel<LevelProgressModel>();
+            levelProgressModel.TutorialCompleted = true;
+            _savedDataService.SaveData(levelProgressModel);
         }
 
         private void OnBoardStateChanged(BoardState boardState)

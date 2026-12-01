@@ -24,6 +24,8 @@ namespace DailyChallenge
         DailyChallengeDay GetDay(DateTime date);
         DailyChallengeDay GetSelectedDay();
         DateTime? GetSelectedDate();
+        void SetAllDaysUnlocked(bool isUnlocked);
+        bool IsSelectedDayRewardedVideoRequired();
         DateTime? GetPlayedDate();
         string GetPlayedDateText();
         string GetPlayedMonthYearText();

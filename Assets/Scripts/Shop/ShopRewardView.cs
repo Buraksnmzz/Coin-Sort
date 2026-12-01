@@ -10,6 +10,7 @@ namespace Shop
         [SerializeField] private GameObject packReward;
         [SerializeField] private GameObject noAdsReward;
         [SerializeField] private GameObject coinReward;
+        [SerializeField] private GameObject dailyChallengeReward;
         [SerializeField] TextMeshProUGUI packFanAmountText;
         [SerializeField] TextMeshProUGUI packHandAmountText;
         [SerializeField] TextMeshProUGUI packHammerAmountText;
@@ -36,6 +37,7 @@ namespace Shop
             packReward.SetActive(false);
             noAdsReward.SetActive(false);
             coinReward.SetActive(false);
+            dailyChallengeReward.SetActive(false);
         }
 
         public void ShowNoAds()
@@ -58,6 +60,11 @@ namespace Shop
         {
             coinReward.SetActive(true);
             coinOnlyAmountText.text = dataCoinReward.ToString();
+        }
+
+        public void ShowDailyChallenge()
+        {
+            dailyChallengeReward.SetActive(true);
         }
     }
 }
