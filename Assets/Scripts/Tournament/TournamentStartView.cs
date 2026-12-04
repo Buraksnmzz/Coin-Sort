@@ -7,6 +7,7 @@ namespace Tournament
     public class TournamentStartView : BaseView
     {
         [SerializeField] private Button startButton;
+        [SerializeField] private Button closeButton;
 
         public event Action StartButtonClicked;
 
@@ -14,6 +15,7 @@ namespace Tournament
         {
             base.Awake();
             startButton.onClick.AddListener(OnStartButtonClicked);
+            closeButton.onClick.AddListener(Hide);
         }
 
         protected override void OnDestroy()

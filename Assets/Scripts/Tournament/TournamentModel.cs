@@ -11,5 +11,6 @@ namespace Tournament
         public int CurrentPlayerCount = TournamentService.StartingPlayerCount;
         public long EndUtcTicks;
         public long NextAvailableUtcTicks;
+        public bool InfoShown;
     }
 }

@@ -13,7 +13,7 @@ namespace Gameplay
     public class GameplayView : BaseView
     {
         private const float LevelProgressFillDuration = 0.5f;
-        private const float TutorialStartDelay = 1f;
+        private const float TutorialStartDelay = 0.3f;
 
         [SerializeField] private Board board;
         [SerializeField] private TextMeshProUGUI levelText;
@@ -44,9 +44,15 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI debugDealtTypeText;
         [SerializeField] private Button progressiveOfferButton;
         [SerializeField] private Button dailyChallengeButton;
+        [SerializeField] private GameObject dailyChallengeLockImage;
+        [SerializeField] private TextMeshProUGUI dcUnlockLevelText;
+        [SerializeField] private TextMeshProUGUI dailyText;
         [SerializeField] private Button tournamentButton;
         [SerializeField] private TextMeshProUGUI tournamentTimeRemainingText;
         [SerializeField] private TextMeshProUGUI tournamentNextRemainingText;
+        [SerializeField] private TextMeshProUGUI tournamentUnlockLevelText;
+        [SerializeField] private TextMeshProUGUI tournamentText;
+        [SerializeField] private GameObject tournamentLockImage;
         [SerializeField] private TextMeshProUGUI progressiveOfferRemainingText;
         [SerializeField] private GameObject topbar2;
         [SerializeField] private GameObject normalLevelInfo;
@@ -184,12 +190,17 @@ namespace Gameplay
             bool isActive,
             bool isAvailable,
             TimeSpan activeRemainingTime,
-            TimeSpan nextTournamentRemainingTime)
+            TimeSpan nextTournamentRemainingTime,
+            int unlockLevel)
         {
-            tournamentButton.gameObject.SetActive(isUnlocked);
-            tournamentButton.interactable = isActive || isAvailable;
+            tournamentButton.gameObject.SetActive(true);
+            tournamentButton.interactable = isUnlocked && (isActive || isAvailable);
+            tournamentLockImage.SetActive(!isUnlocked);
+            tournamentUnlockLevelText.gameObject.SetActive(!isUnlocked);
+            tournamentUnlockLevelText.SetText("Level " + unlockLevel);
             tournamentTimeRemainingText.gameObject.SetActive(isUnlocked && isActive);
-            tournamentNextRemainingText.gameObject.SetActive(isUnlocked && !isActive);
+            tournamentNextRemainingText.gameObject.SetActive(isUnlocked && !isActive && !isAvailable);
+            tournamentText.gameObject.SetActive(isUnlocked && !isActive && isAvailable);
 
             if (isActive)
             {
@@ -433,6 +444,16 @@ namespace Gameplay
             autoPlayButton.gameObject.SetActive(true);
             dailyChallengeButton.gameObject.SetActive(true);
             dcBackButton.gameObject.SetActive(false);
+        }
+
+        public void SetDailyChallengeAvailability(int currentLevel, int unlockLevel)
+        {
+            var isUnlocked = currentLevel >= unlockLevel;
+            dailyChallengeButton.interactable = isUnlocked;
+            dailyText.gameObject.SetActive(isUnlocked);
+            dailyChallengeLockImage.SetActive(!isUnlocked);
+            dcUnlockLevelText.gameObject.SetActive(!isUnlocked);
+            dcUnlockLevelText.SetText("Level " + unlockLevel);
         }
 
         public void SetDailyChallengeProgress(

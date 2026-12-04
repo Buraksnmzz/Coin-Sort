@@ -9,6 +9,7 @@ using General;
 using General.EventDispatcher;
 using Lives;
 using LevelComplete;
+using Obstacle;
 using OutOfMoves;
 using SavedData;
 using Shop;
@@ -308,6 +309,7 @@ namespace Gameplay
             View.SetLevel(_levelProgressService.CurrentLevel, _levelProgressService.Progress);
             RefreshBoosterStates();
             TryShowBoosterUnlockPopup();
+            TryShowObstacleIntroPopup();
             _dynamicDifficultyService.UpdateEasyPhase(boardState);
             _dynamicDifficultyService.BeginAttempt();
         }
@@ -412,6 +414,7 @@ namespace Gameplay
                 _boosterService.GetAmount(BoosterType.Hammer),
                 remoteConfigModel.handBoosterUnlockLevel,
                 _boosterService.GetAmount(BoosterType.Hand));
+            View.SetDailyChallengeAvailability(currentLevel, remoteConfigModel.dailyChallengeUnlockLevel);
         }
 
         private void OnBoosterAmountChanged(BoosterAmountChangedSignal signal)
@@ -559,7 +562,8 @@ namespace Gameplay
                 _tournamentService.IsActive,
                 _tournamentService.IsAvailable,
                 _tournamentService.ActiveRemainingTime,
-                _tournamentService.NextTournamentRemainingTime);
+                _tournamentService.NextTournamentRemainingTime,
+                remoteConfigModel.tournamentUnlockLevel);
         }
 
         private void UpdateLevel()
@@ -594,6 +598,7 @@ namespace Gameplay
             CaptureLevelStartSnapshot();
             _dynamicDifficultyService.BeginAttempt();
             TryShowBoosterUnlockPopup();
+            TryShowObstacleIntroPopup();
             _levelProgressService.Flush();
         }
 
@@ -721,6 +726,54 @@ namespace Gameplay
             }
 
             unlockedBoosterType = BoosterType.Shuffle;
+            return false;
+        }
+
+        private void TryShowObstacleIntroPopup()
+        {
+            if (!TryGetIntroducedObstacleTypeForCurrentLevel(out var obstacleType))
+            {
+                return;
+            }
+
+            _uiService.ShowPopup<ObstacleIntroPresenter, CoinType>(obstacleType);
+        }
+
+        private bool TryGetIntroducedObstacleTypeForCurrentLevel(out CoinType obstacleType)
+        {
+            var remoteConfigModel = _savedDataService.GetModel<RemoteConfigModel>();
+            var levelProgressModel = _savedDataService.GetModel<LevelProgressModel>();
+            var currentLevel = _levelProgressService.CurrentLevel;
+
+            if (currentLevel == remoteConfigModel.rainbowUnlockLevel &&
+                !levelProgressModel.IntroducedObstacleTypes.Contains(CoinType.Rainbow))
+            {
+                obstacleType = CoinType.Rainbow;
+                return true;
+            }
+
+            if (currentLevel == remoteConfigModel.hiddenUnlockLevel &&
+                !levelProgressModel.IntroducedObstacleTypes.Contains(CoinType.Hidden))
+            {
+                obstacleType = CoinType.Hidden;
+                return true;
+            }
+
+            if (currentLevel == remoteConfigModel.stickyUnlockLevel &&
+                !levelProgressModel.IntroducedObstacleTypes.Contains(CoinType.Sticky))
+            {
+                obstacleType = CoinType.Sticky;
+                return true;
+            }
+
+            if (currentLevel == remoteConfigModel.icedUnlockLevel &&
+                !levelProgressModel.IntroducedObstacleTypes.Contains(CoinType.Iced))
+            {
+                obstacleType = CoinType.Iced;
+                return true;
+            }
+
+            obstacleType = CoinType.Standard;
             return false;
         }
 

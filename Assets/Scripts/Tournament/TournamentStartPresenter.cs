@@ -25,8 +25,7 @@ namespace Tournament
         {
             _tournamentService.StartTournament();
             _uiService.HidePopup<TournamentStartPresenter>();
-            _uiService.ShowPopup<TournamentPresenter, TournamentViewData>(
-                _tournamentService.CreateOverviewData());
+            _uiService.ShowPopup<TournamentPreparingPresenter>();
         }
     }
 }

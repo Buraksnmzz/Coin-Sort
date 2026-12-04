@@ -20,8 +20,8 @@ namespace GameConfig
         public int StartingCoins { get; set; } = 100;
         public int winRewardCoins = 10;
         public readonly int completeMonthCoinReward = 250;
-        public int dailyChallengeUnlockLevel = 30;
-        public int tournamentUnlockLevel = 2;
+        public int dailyChallengeUnlockLevel = 5;
+        public int tournamentUnlockLevel = 22;
         public int tournamentWinCoinPrize = 2500;
         public CatalogProduct beginnerPackReward = new CatalogProduct
         {

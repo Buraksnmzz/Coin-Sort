@@ -28,6 +28,7 @@ namespace Gameplay
         public int DdaObstacleStage;
         public int DdaConsecutiveMaximumDifficultyWins;
         public bool TutorialCompleted;
+        public List<CoinType> IntroducedObstacleTypes = new List<CoinType>();
     }
 
     [Serializable]

@@ -22,6 +22,7 @@ namespace Tournament
         private readonly float _stepJumpDuration = 0.6f;
 
         public event Action ContinueClicked;
+        public event Action InfoClicked;
         public event Action RefreshRequested;
         public event Action StepAnimationCompleted;
 
@@ -33,6 +34,7 @@ namespace Tournament
             base.Awake();
             closeButton.onClick.AddListener(OnContinueClicked);
             tapToContinueButton.onClick.AddListener(OnContinueClicked);
+            infoButton.onClick.AddListener(OnInfoClicked);
         }
 
         private void Update()
@@ -80,7 +82,13 @@ namespace Tournament
             _stepTween?.Kill();
             closeButton.onClick.RemoveListener(OnContinueClicked);
             tapToContinueButton.onClick.RemoveListener(OnContinueClicked);
+            infoButton.onClick.RemoveListener(OnInfoClicked);
             base.OnDestroy();
+        }
+
+        private void OnInfoClicked()
+        {
+            InfoClicked?.Invoke();
         }
 
         private void OnContinueClicked()
