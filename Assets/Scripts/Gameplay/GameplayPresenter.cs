@@ -11,11 +11,14 @@ using Lives;
 using LevelComplete;
 using Obstacle;
 using OutOfMoves;
+using RateUs;
 using SavedData;
 using Shop;
 using UI.General;
+using UI.RateUs;
 using UI.Shop;
 using Tournament;
+using UnityEngine;
 
 namespace Gameplay
 {
@@ -310,6 +313,7 @@ namespace Gameplay
             RefreshBoosterStates();
             TryShowBoosterUnlockPopup();
             TryShowObstacleIntroPopup();
+            TryShowRateUsPopup();
             _dynamicDifficultyService.UpdateEasyPhase(boardState);
             _dynamicDifficultyService.BeginAttempt();
         }
@@ -599,7 +603,26 @@ namespace Gameplay
             _dynamicDifficultyService.BeginAttempt();
             TryShowBoosterUnlockPopup();
             TryShowObstacleIntroPopup();
+            TryShowRateUsPopup();
             _levelProgressService.Flush();
+        }
+
+        private void TryShowRateUsPopup()
+        {
+            if (PlayerPrefs.GetInt(StringConstants.HasRatedGame) == 1)
+            {
+                return;
+            }
+
+            var remoteConfigModel = _savedDataService.GetModel<RemoteConfigModel>();
+            var rateTriggerLevels = RateTriggerLevels.FromCommaSeparatedString(remoteConfigModel.rateTriggerLevels);
+
+            if (Array.IndexOf(rateTriggerLevels.TriggerLevels, _levelProgressService.CurrentLevel) < 0)
+            {
+                return;
+            }
+
+            _uiService.ShowPopup<RateUsPresenter>();
         }
 
         private void OnProgressiveOfferClicked()
