@@ -32,6 +32,14 @@ namespace IAP
         public const string ProgressiveTier6 = "coinsort_progressive_tier_6";
         public const string DailyChallengeUnlockAllDays = "coinsort_daily_challenge_unlock_all_days";
 
+        public static readonly string[] StarterOfferIds =
+        {
+            StarterTier1,
+            StarterTier2,
+            StarterTier3,
+            StarterTier4
+        };
+
         public static readonly Dictionary<string, ProductType> ProductTypeMap = new Dictionary<string, ProductType>
         {
             { CoinPack1, ProductType.Consumable },

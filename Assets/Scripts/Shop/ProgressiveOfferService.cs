@@ -22,6 +22,7 @@ namespace Shop
         };
 
         private readonly ISavedDataService _savedDataService = ServiceLocator.GetService<ISavedDataService>();
+        private readonly IIAPService _iapService = ServiceLocator.GetService<IIAPService>();
 
         public static bool IsProgressiveProduct(string productId)
         {
@@ -35,7 +36,8 @@ namespace Shop
             remaining = TimeZoneInfo.ConvertTimeToUtc(weekStart.AddDays(7)) - DateTime.UtcNow;
             productId = null;
             var settings = _savedDataService.GetModel<SettingsModel>();
-            if (!settings.WelcomeOfferPurchased || now < weekStart.AddDays(5) ||
+            if (!_iapService.IsInitialized || !_iapService.IsPurchased(ProductIds.WelcomeOffer) ||
+                now < weekStart.AddDays(5) ||
                 settings.ProgressiveOfferPurchasedWeekendTicks == weekStart.Ticks)
                 return false;
 

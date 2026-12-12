@@ -1,4 +1,5 @@
 using General;
+using General.EventDispatcher;
 using UI.General;
 
 namespace Booster
@@ -9,11 +10,13 @@ namespace Booster
 
         private IBoosterService _boosterService;
         private IUIService _uiService;
+        private IEventDispatcherService _eventDispatcherService;
 
         protected override void OnInitialize()
         {
             _boosterService = ServiceLocator.GetService<IBoosterService>();
             _uiService = ServiceLocator.GetService<IUIService>();
+            _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
             View.ClaimButtonClicked += OnClaimButtonClicked;
             View.CloseButtonClicked += OnCloseButtonClicked;
         }
@@ -42,8 +45,13 @@ namespace Booster
 
         private void ClaimUnlockRewardAndHide()
         {
-            _boosterService.TryClaimUnlockReward(Data.BoosterType, UnlockRewardAmount);
+            if (_boosterService.TryClaimUnlockReward(Data.BoosterType, UnlockRewardAmount))
+            {
+                _eventDispatcherService.Dispatch(new BoosterAmountChangedSignal());
+            }
+
             _uiService.HidePopup<BoosterUnlockPresenter>();
+            _eventDispatcherService.Dispatch(new BoosterUnlockClosedSignal(Data.BoosterType));
         }
     }
 }

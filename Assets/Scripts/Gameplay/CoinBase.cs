@@ -50,6 +50,7 @@ namespace Gameplay
             icedVisual.SetActive(coinState.Type == CoinType.Iced);
             rewardedVisual.SetActive(coinState.Type == CoinType.Rewarded);
             icedCountdownText.SetText("{0}", IcedCountdown);
+            icedCountdownText.gameObject.SetActive(false);
         }
 
         public void SetRewardedVisual(bool visible)
@@ -83,7 +84,13 @@ namespace Gameplay
             Type = CoinType.Standard;
             IcedCountdown = 0;
             icedVisual.SetActive(false);
+            icedCountdownText.gameObject.SetActive(false);
             PlayRevealPunchScale();
+        }
+
+        public void SetIcedCountdownVisible(bool visible)
+        {
+            icedCountdownText.gameObject.SetActive(visible);
         }
 
         public void SetIcedCountdown(int countdown)

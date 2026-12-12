@@ -12,4 +12,14 @@ namespace Booster
     public class BoosterAmountChangedSignal : ISignal
     {
     }
+
+    public sealed class BoosterUnlockClosedSignal : ISignal
+    {
+        public BoosterType BoosterType { get; }
+
+        public BoosterUnlockClosedSignal(BoosterType boosterType)
+        {
+            BoosterType = boosterType;
+        }
+    }
 }

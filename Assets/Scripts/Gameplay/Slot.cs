@@ -9,6 +9,11 @@ namespace Gameplay
     {
         [SerializeField] private Button button;
         [SerializeField] private Transform coinParent;
+        [SerializeField] private VerticalLayoutGroup coinLayoutGroup;
+        private float referenceSlotHeight = 237f;
+        private float referenceCoinHeight = 77f;
+        private float referenceCoinSpacing = -57f;
+        private float referenceCoinTopPadding = -20f;
         [SerializeField] private GameObject unlockedRoot;
         [SerializeField] private GameObject lockedRoot;
         [SerializeField] private GameObject unlockableRoot;
@@ -23,6 +28,8 @@ namespace Gameplay
         public bool IsUnlocked { get; private set; }
         public bool IsCompleted { get; private set; }
         public int CoinCount => coinParent.childCount;
+        private float CoinLayoutScale => ((RectTransform)transform).rect.height / referenceSlotHeight;
+
         public int AvailableCoinCapacity(int capacity)
         {
             return capacity - CoinCount;
@@ -60,6 +67,34 @@ namespace Gameplay
         public Transform GetNextCoinParent()
         {
             return coinParent;
+        }
+
+        public CoinBase CreateCoin(CoinBase coinPrefab)
+        {
+            var coin = Instantiate(coinPrefab, coinParent);
+            ResizeCoin(coin);
+            return coin;
+        }
+
+        public void RefreshCoinLayout()
+        {
+            var scale = CoinLayoutScale;
+            coinLayoutGroup.spacing = referenceCoinSpacing * scale;
+            coinLayoutGroup.padding.top = Mathf.RoundToInt(referenceCoinTopPadding * scale);
+
+            for (var coinIndex = 0; coinIndex < CoinCount; coinIndex++)
+            {
+                ResizeCoin(GetCoin(coinIndex));
+            }
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)coinParent);
+        }
+
+        private void ResizeCoin(CoinBase coin)
+        {
+            var coinRectTransform = (RectTransform)coin.transform;
+            coinRectTransform.SetSizeWithCurrentAnchors(
+                RectTransform.Axis.Vertical, referenceCoinHeight * CoinLayoutScale);
         }
 
         public void Unlock()
@@ -119,6 +154,19 @@ namespace Gameplay
         public CoinBase GetCoin(int index)
         {
             return coinParent.GetChild(index).GetComponent<CoinBase>();
+        }
+
+        public void RefreshIcedCountdownVisibility()
+        {
+            for (var coinIndex = 0; coinIndex < CoinCount; coinIndex++)
+            {
+                var coin = GetCoin(coinIndex);
+                var isTopOfIcedGroup = coin.Type == CoinType.Iced &&
+                                      (coinIndex == CoinCount - 1 ||
+                                       GetCoin(coinIndex + 1).Type != CoinType.Iced ||
+                                       GetCoin(coinIndex + 1).ObstacleGroupId != coin.ObstacleGroupId);
+                coin.SetIcedCountdownVisible(isTopOfIcedGroup);
+            }
         }
 
         private void OnClicked()

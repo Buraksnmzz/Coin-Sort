@@ -2,9 +2,11 @@ using System;
 using Collectible;
 using General;
 using General.EventDispatcher;
+using IAP;
 using SavedData;
 using Sound;
 using UI.General;
+using UI.Settings;
 using UI.Shop;
 using UnityEngine;
 
@@ -16,8 +18,10 @@ namespace Shop
         IEventDispatcherService _eventDispatcherService;
         ISoundService _soundService;
         IHapticService _hapticService;
+        private IIAPService _iapService;
         private ProgressiveOfferService _progressiveOfferService;
         private string _currentOfferProductId;
+        private bool _isCurrentOfferInitialized;
         private long _lastOfferRefreshSecond = -1;
 
         protected override void OnInitialize()
@@ -29,8 +33,9 @@ namespace Shop
             _eventDispatcherService.AddListener<RewardGivenSignal>(OnRewardGiven);
             _eventDispatcherService.AddListener<ShopRewardClosedSignal>(OnShopRewardClosed);
             _hapticService = ServiceLocator.GetService<IHapticService>();
+            _iapService = ServiceLocator.GetService<IIAPService>();
             _progressiveOfferService = new ProgressiveOfferService();
-            View.ProgressiveOfferPurchased += OnProgressiveOfferPurchased;
+            View.CurrentOfferPurchased += OnCurrentOfferPurchased;
             View.OfferRefreshRequested += OnOfferRefreshRequested;
         }
 
@@ -50,6 +55,7 @@ namespace Shop
         {
             _soundService.PlaySound(ClipName.ShopPurchase);
             _hapticService.HapticLow();
+            RefreshOffers();
         }
 
         public override void ViewShown()
@@ -57,7 +63,7 @@ namespace Shop
             base.ViewShown();
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
-            RefreshProgressiveOffer();
+            RefreshOffers();
             YoogoLabManager.HideBanner();
         }
 
@@ -71,7 +77,7 @@ namespace Shop
 
         public override void Cleanup()
         {
-            View.ProgressiveOfferPurchased -= OnProgressiveOfferPurchased;
+            View.CurrentOfferPurchased -= OnCurrentOfferPurchased;
             View.OfferRefreshRequested -= OnOfferRefreshRequested;
             if (_eventDispatcherService != null)
             {
@@ -88,18 +94,49 @@ namespace Shop
             View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
 
-        private void RefreshProgressiveOffer()
+        private void RefreshOffers()
         {
-            _currentOfferProductId = _progressiveOfferService.TryGetAvailableOffer(out var productId, out _)
-                ? productId
-                : null;
-            View.SetCurrentOffer(_currentOfferProductId);
+            var isStoreInitialized = _iapService.IsInitialized;
+            View.SetNonConsumableOffers(
+                isStoreInitialized && !_iapService.IsPurchased(ProductIds.BeginnerPack),
+                isStoreInitialized && !_iapService.IsPurchased(ProductIds.NoAdsOnly));
+
+            var productId = GetCurrentOfferProductId();
+            if (_isCurrentOfferInitialized && _currentOfferProductId == productId)
+                return;
+
+            _isCurrentOfferInitialized = true;
+            _currentOfferProductId = productId;
+            View.SetCurrentOffer(productId);
         }
 
-        private void OnProgressiveOfferPurchased()
+        private string GetCurrentOfferProductId()
         {
-            _progressiveOfferService.RecordPurchase(_currentOfferProductId);
-            RefreshProgressiveOffer();
+            if (!_iapService.IsInitialized)
+                return null;
+
+            if (!_iapService.IsPurchased(ProductIds.WelcomeOffer))
+                return ProductIds.WelcomeOffer;
+
+            return _progressiveOfferService.TryGetAvailableOffer(out var productId, out _)
+                ? productId
+                : null;
+        }
+
+        private void OnCurrentOfferPurchased()
+        {
+            if (_currentOfferProductId == ProductIds.WelcomeOffer)
+            {
+                var settings = _savedDataService.GetModel<SettingsModel>();
+                settings.WelcomeOfferPurchased = true;
+                _savedDataService.SaveData(settings);
+            }
+            else
+            {
+                _progressiveOfferService.RecordPurchase(_currentOfferProductId);
+            }
+
+            RefreshOffers();
         }
 
         private void OnOfferRefreshRequested()
@@ -109,11 +146,7 @@ namespace Shop
                 return;
 
             _lastOfferRefreshSecond = currentSecond;
-            var productId = _progressiveOfferService.TryGetAvailableOffer(out var availableProductId, out _)
-                ? availableProductId
-                : null;
-            if (_currentOfferProductId != productId)
-                RefreshProgressiveOffer();
+            RefreshOffers();
         }
     }
 }

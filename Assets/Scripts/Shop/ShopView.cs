@@ -42,7 +42,13 @@ namespace Shop
                 currentOffer.SetProduct(productId);
         }
 
-        public event System.Action ProgressiveOfferPurchased
+        public void SetNonConsumableOffers(bool isBeginnerPackVisible, bool isNoAdsOnlyVisible)
+        {
+            beginnerPack.gameObject.SetActive(isBeginnerPackVisible);
+            noAdsOnly.gameObject.SetActive(isNoAdsOnlyVisible);
+        }
+
+        public event System.Action CurrentOfferPurchased
         {
             add => currentOffer.Purchased += value;
             remove => currentOffer.Purchased -= value;

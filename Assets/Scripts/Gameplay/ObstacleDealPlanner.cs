@@ -10,6 +10,7 @@ namespace Gameplay
         private const int MaximumPackagesPerDeal = 3;
         private const int MaximumPackagesOnBoard = 5;
         private const int MaximumIcedPackagesOnBoard = 2;
+        private const int FixedPackageSize = 3;
 
         public ObstacleDealResult Apply(
             Board.DealPlan plan,
@@ -158,7 +159,7 @@ namespace Gameplay
             CoinType type,
             int groupId)
         {
-            var size = type == CoinType.Sticky ? SelectStickySize() : 3;
+            var size = type == CoinType.Sticky ? SelectStickySize() : FixedPackageSize;
             var target = SelectPackageTarget(plan, context, size);
 
             if (target == null)
@@ -329,7 +330,7 @@ namespace Gameplay
 
         private static bool AddPackage(Board.DealPlan plan, DealContext context, CoinType type, int groupId)
         {
-            var size = type == CoinType.Sticky ? SelectStickySize() : 3;
+            var size = type == CoinType.Sticky ? SelectStickySize() : FixedPackageSize;
             var target = SelectPackageTarget(plan, context, size);
             if (target == null) return false;
             plan.Stacks.Add(new Board.DealStack(SelectMiddleWeightedTier(plan.MaxTier), size, target, type, type == CoinType.Hidden, groupId, type == CoinType.Iced ? 3 : 0));
@@ -338,7 +339,7 @@ namespace Gameplay
 
         private static bool CanAddPackage(Board.DealPlan plan, DealContext context, CoinType type)
         {
-            return SelectPackageTarget(plan, context, type == CoinType.Sticky ? 2 : 3) != null;
+            return SelectPackageTarget(plan, context, type == CoinType.Sticky ? 2 : FixedPackageSize) != null;
         }
 
         private static Slot SelectPackageTarget(Board.DealPlan plan, DealContext context, int requiredCapacity)

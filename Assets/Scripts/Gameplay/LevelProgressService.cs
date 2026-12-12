@@ -15,6 +15,8 @@ namespace Gameplay
         private const int LevelLoopLength = 144;
         private const int FirstLevelSmallTierProgressDivisor = 50;
         private const int SubsequentLevelSmallTierProgressDivisor = 200;
+        private const int ThreePhaseStartingTier = 7;
+        private const int NewTierRequiredPhase = 2;
 
         private readonly ISavedDataService _savedDataService;
         private readonly LevelProgressModel _model;
@@ -164,13 +166,7 @@ namespace Gameplay
             {
                 _model.ProgressPercentage += (100f - _model.ProgressPercentage) / GetSmallTierProgressDivisor();
 
-                if (_model.ProgressPercentage >= LevelCompletionThreshold)
-                {
-                    CompleteLevel(true);
-                    return true;
-                }
-
-                return false;
+                return TryCompleteProgressPhase();
             }
 
             if (_model.CurrentLevel == 1 && tier == 4 && tier > _model.HighestCreatedTier)
@@ -198,13 +194,7 @@ namespace Gameplay
                 _model.ProgressPercentage += (100f - _model.ProgressPercentage) / GetSmallTierProgressDivisor();
             }
 
-            if (_model.ProgressPercentage >= LevelCompletionThreshold)
-            {
-                CompleteLevel(true);
-                return true;
-            }
-
-            return false;
+            return TryCompleteProgressPhase();
         }
 
         public void RegisterHighestTierCoinsDestroyed(int tier, int count)
@@ -221,6 +211,23 @@ namespace Gameplay
         public void Flush()
         {
             Save();
+        }
+
+        private bool TryCompleteProgressPhase()
+        {
+            if (_model.HighestCreatedTier >= ThreePhaseStartingTier && _model.PhaseIndex >= NewTierRequiredPhase)
+            {
+                _model.ProgressPercentage = Mathf.Min(_model.ProgressPercentage, LevelCompletionThreshold);
+                return false;
+            }
+
+            if (_model.ProgressPercentage < LevelCompletionThreshold)
+            {
+                return false;
+            }
+
+            CompleteLevel(true);
+            return true;
         }
 
         private void CompleteLevel(bool advancePhase)

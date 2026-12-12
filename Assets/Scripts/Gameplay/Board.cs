@@ -12,6 +12,7 @@ namespace Gameplay
     public class Board : MonoBehaviour
     {
         private const int MergeStackSize = 10;
+        private const int HiddenGroupSize = 3;
         private const int MinimumRewardedStackSize = 7;
         private const int RewardedUnlockLevel = 5;
         private const float RewardedCooldownSeconds = 180f;
@@ -123,6 +124,17 @@ namespace Gameplay
 
         public int HighestTier => GetHighestTier();
 
+        public void RefreshCoinLayouts()
+        {
+            foreach (var slot in slots)
+            {
+                if (slot.gameObject.activeSelf)
+                {
+                    slot.RefreshCoinLayout();
+                }
+            }
+        }
+
         private bool IsAnimating => _isBoardAnimating || _selectionAnimation != null || _slotAnimations.Count > 0 ||
                                     _returnAnimations.Count > 0;
 
@@ -158,17 +170,21 @@ namespace Gameplay
         public void ClaimRewardedCoin()
         {
             var slot = _rewardedSlot;
+            var createdTiers = new List<int>(_rewardedPackSize);
             _rewardedClaimPending = false;
             _rewardedSlot = null;
             for (var index = slot.CoinCount - _rewardedPackSize; index < slot.CoinCount; index++)
             {
-                slot.GetCoin(index).UnwrapRewarded();
+                var coin = slot.GetCoin(index);
+                coin.UnwrapRewarded();
+                createdTiers.Add(coin.Tier);
             }
             _rewardedPackSize = 0;
 
             TryMergeTargetStack(slot, upgradedTiers =>
             {
-                CompleteCoinOperation(upgradedTiers);
+                createdTiers.AddRange(upgradedTiers);
+                CompleteCoinOperation(createdTiers);
             });
         }
 
@@ -240,9 +256,11 @@ namespace Gameplay
 
                 foreach (var coinState in slotState.Coins)
                 {
-                    var coin = Instantiate(coinPrefab, slot.GetNextCoinParent());
+                    var coin = slot.CreateCoin(coinPrefab);
                     coin.Initialize(coinState, coinSpriteConfig);
                 }
+
+                slot.RefreshIcedCountdownVisibility();
 
                 if (slot.CoinCount > 0 && slot.GetCoin(slot.CoinCount - 1).Type == CoinType.Rewarded)
                 {
@@ -932,7 +950,7 @@ namespace Gameplay
 
             for (var coinIndex = 0; coinIndex < upgradedCoinCount; coinIndex++)
             {
-                var coin = Instantiate(coinPrefab, targetSlot.GetNextCoinParent());
+                var coin = targetSlot.CreateCoin(coinPrefab);
                 coin.Initialize(new CoinState(upgradedTier, CoinType.Standard), coinSpriteConfig);
                 upgradedCoins.Add(coin);
                 originalScales.Add(coin.transform.localScale);
@@ -1296,9 +1314,12 @@ namespace Gameplay
             {
                 for (var coinIndex = 0; coinIndex < stack.CoinCount; coinIndex++)
                 {
-                    var coin = Instantiate(coinPrefab, stack.TargetSlot.GetNextCoinParent());
+                    var coin = stack.TargetSlot.CreateCoin(coinPrefab);
                     coin.Initialize(
-                        new CoinState(stack.Tier, stack.Type, stack.IsHiddenGroup && coinIndex == 2, stack.ObstacleGroupId, stack.IcedCountdown),
+                        new CoinState(stack.Tier, stack.Type,
+                            stack.IsHiddenGroup && coinIndex == HiddenGroupSize - 1,
+                            stack.ObstacleGroupId,
+                            stack.IcedCountdown),
                         coinSpriteConfig);
                     coinsBySlot[stack.TargetSlot].Add(coin);
 
@@ -1311,6 +1332,7 @@ namespace Gameplay
 
             foreach (var slot in targetSlots)
             {
+                slot.RefreshIcedCountdownVisibility();
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
                 var coins = coinsBySlot[slot];
                 coins.Sort((first, second) => first.transform.GetSiblingIndex().CompareTo(second.transform.GetSiblingIndex()));
@@ -1449,7 +1471,7 @@ namespace Gameplay
 
                 for (var index = 0; index < _rewardedPackSize; index++)
                 {
-                    var coin = Instantiate(coinPrefab, slot.GetNextCoinParent());
+                    var coin = slot.CreateCoin(coinPrefab);
                     coin.Initialize(new CoinState(tier, CoinType.Rewarded), coinSpriteConfig);
                     coin.SetRewardedVisual(index == _rewardedPackSize - 1);
                     _rewardedSpawnCoins.Add(coin);
@@ -1544,24 +1566,31 @@ namespace Gameplay
 
         private void RevealTopHiddenCoins(Slot slot)
         {
-            while (slot.CoinCount > 0)
+            if (slot.CoinCount == 0)
             {
-                var topCoin = slot.GetCoin(slot.CoinCount - 1);
+                return;
+            }
 
-                if (topCoin.Type != CoinType.Hidden)
+            var topCoin = slot.GetCoin(slot.CoinCount - 1);
+            if (topCoin.Type != CoinType.Hidden)
+            {
+                return;
+            }
+
+            var groupId = topCoin.ObstacleGroupId;
+            var revealedCoinCount = 0;
+            for (var coinIndex = slot.CoinCount - 1;
+                 coinIndex >= 0 && revealedCoinCount < HiddenGroupSize;
+                 coinIndex--)
+            {
+                var coin = slot.GetCoin(coinIndex);
+                if (coin.Type != CoinType.Hidden || coin.ObstacleGroupId != groupId)
                 {
-                    return;
+                    break;
                 }
 
-                var groupId = topCoin.ObstacleGroupId;
-                for (var coinIndex = 0; coinIndex < slot.CoinCount; coinIndex++)
-                {
-                    var coin = slot.GetCoin(coinIndex);
-                    if (coin.Type == CoinType.Hidden && coin.ObstacleGroupId == groupId)
-                    {
-                        coin.RevealHidden();
-                    }
-                }
+                coin.RevealHidden();
+                revealedCoinCount++;
             }
         }
 

@@ -111,6 +111,7 @@ namespace Gameplay
             private const int MaximumStateCount = 50;
             private const int MaximumSolverDurationMilliseconds = 100;
             private const int MergeStackSize = 10;
+            private const int HiddenGroupSize = 3;
 
             private readonly float _selectionValue;
             private readonly System.Action<Board.DealPlan> _applyObstaclePlan;
@@ -639,17 +640,25 @@ namespace Gameplay
                 {
                     foreach (var slot in _slots)
                     {
-                        while (slot.Count > 0 && slot[slot.Count - 1].Type == CoinType.Hidden)
+                        if (slot.Count == 0 || slot[slot.Count - 1].Type != CoinType.Hidden)
                         {
-                            var groupId = slot[slot.Count - 1].GroupId;
+                            continue;
+                        }
 
-                            for (var coinIndex = 0; coinIndex < slot.Count; coinIndex++)
+                        var groupId = slot[slot.Count - 1].GroupId;
+                        var revealedCoinCount = 0;
+                        for (var coinIndex = slot.Count - 1;
+                             coinIndex >= 0 && revealedCoinCount < HiddenGroupSize;
+                             coinIndex--)
+                        {
+                            if (slot[coinIndex].Type != CoinType.Hidden ||
+                                slot[coinIndex].GroupId != groupId)
                             {
-                                if (slot[coinIndex].Type == CoinType.Hidden && slot[coinIndex].GroupId == groupId)
-                                {
-                                    slot[coinIndex] = slot[coinIndex].AsStandard();
-                                }
+                                break;
                             }
+
+                            slot[coinIndex] = slot[coinIndex].AsStandard();
+                            revealedCoinCount++;
                         }
                     }
                 }

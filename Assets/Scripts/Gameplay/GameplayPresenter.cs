@@ -102,10 +102,12 @@ namespace Gameplay
             View.DailyChallengeTicked += OnDailyChallengeTicked;
             View.DailyChallengeMoveCompleted += OnDailyChallengeMoveCompleted;
             View.TutorialCompleted += OnTutorialCompleted;
+            View.ShopButtonClicked += OnShopButtonClicked;
             _eventDispatcherService.AddListener<RestartLevelSignal>(OnRestartLevel);
             _eventDispatcherService.AddListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             _eventDispatcherService.AddListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
+            _eventDispatcherService.AddListener<BoosterUnlockClosedSignal>(OnBoosterUnlockClosed);
             _eventDispatcherService.AddListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             _eventDispatcherService.AddListener<StarterOfferClosedSignal>(OnStarterOfferClosed);
             _eventDispatcherService.AddListener<TournamentProgressContinuedSignal>(OnTournamentProgressContinued);
@@ -126,6 +128,11 @@ namespace Gameplay
             {
                 _showInitialOutOfMoves = true;
             }
+        }
+
+        private void OnShopButtonClicked()
+        {
+            _uiService.ShowPopup<ShopPresenter>();
         }
 
         private void OnDailyChallengeButtonClicked()
@@ -246,6 +253,7 @@ namespace Gameplay
             _eventDispatcherService.RemoveListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.RemoveListener<CoinChangedSignal>(OnCoinChanged);
             _eventDispatcherService.RemoveListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
+            _eventDispatcherService.RemoveListener<BoosterUnlockClosedSignal>(OnBoosterUnlockClosed);
             _eventDispatcherService.RemoveListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             _eventDispatcherService.RemoveListener<StarterOfferClosedSignal>(OnStarterOfferClosed);
             _eventDispatcherService.RemoveListener<TournamentProgressContinuedSignal>(OnTournamentProgressContinued);
@@ -424,6 +432,11 @@ namespace Gameplay
         private void OnBoosterAmountChanged(BoosterAmountChangedSignal signal)
         {
             RefreshBoosterStates();
+        }
+
+        private void OnBoosterUnlockClosed(BoosterUnlockClosedSignal signal)
+        {
+            View.PlayBoosterUnlockAnimation(signal.BoosterType);
         }
 
         private void OnCoinsCreated(IReadOnlyList<int> tiers)
@@ -669,7 +682,10 @@ namespace Gameplay
         private void RefreshLives()
         {
             _livesService.Refresh();
-            View.SetLives(_livesService.CurrentLives, _livesService.NextLifeRegenerationRemainingSeconds);
+            View.SetLives(
+                _livesService.CurrentLives,
+                _livesService.NextLifeRegenerationRemainingSeconds,
+                _livesService.HasUnlimitedLives);
         }
 
         private void OnCoinChanged(CoinChangedSignal signal)

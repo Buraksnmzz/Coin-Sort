@@ -225,7 +225,7 @@ MonoBehaviour:
   autoLoopButtonScaleDuration: 0.8
   closeButton: {fileID: 847292321430505897}
   continueButton: {fileID: 7009993390459172248}
-  endGameOfferButton: {fileID: 0}
+  endGameOfferButton: {fileID: 481281028684112176}
 --- !u!114 &7300677999667043506 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7817502252269624855, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}

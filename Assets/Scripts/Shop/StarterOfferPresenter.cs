@@ -1,5 +1,6 @@
 using General;
 using General.EventDispatcher;
+using IAP;
 using SavedData;
 using UI.General;
 using UI.Settings;
@@ -11,18 +12,27 @@ namespace Shop
         private IUIService _uiService;
         private ISavedDataService _savedDataService;
         private IEventDispatcherService _eventDispatcherService;
+        private IIAPService _iapService;
 
         protected override void OnInitialize()
         {
             _uiService = ServiceLocator.GetService<IUIService>();
             _savedDataService = ServiceLocator.GetService<ISavedDataService>();
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
+            _iapService = ServiceLocator.GetService<IIAPService>();
             View.Purchased += OnPurchased;
             View.CloseClicked += OnCloseClicked;
         }
 
         public override void ViewShown()
         {
+            if (!_iapService.IsInitialized ||
+                System.Array.Exists(ProductIds.StarterOfferIds, _iapService.IsPurchased))
+            {
+                _uiService.HidePopup<StarterOfferPresenter>();
+                return;
+            }
+
             View.Refresh();
         }
 

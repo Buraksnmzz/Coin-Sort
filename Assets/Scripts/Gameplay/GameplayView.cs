@@ -25,6 +25,9 @@ namespace Gameplay
         [SerializeField] private Button dailyRewardButton;
         [SerializeField] private Button previousBoardButton;
         [SerializeField] private Button dealButton;
+        [SerializeField] private Vector2 dealButtonReferenceBoardSize = new Vector2(720f, 1054f);
+        [SerializeField] private Vector2 dealButtonReferenceSize = new Vector2(372f, 99f);
+        [SerializeField] private Vector2 dealButtonReferencePosition = new Vector2(0f, -434f);
         [SerializeField] private BoosterButton shuffleBoosterButton;
         [SerializeField] private BoosterButton hammerBoosterButton;
         [SerializeField] private BoosterButton handBoosterButton;
@@ -42,12 +45,16 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI livesFillCounterText;
         [SerializeField] private TextMeshProUGUI fullText;
         [SerializeField] private TextMeshProUGUI debugDealtTypeText;
+        [SerializeField] private Button shopButton;
         [SerializeField] private Button progressiveOfferButton;
         [SerializeField] private Button dailyChallengeButton;
         [SerializeField] private GameObject dailyChallengeLockImage;
         [SerializeField] private TextMeshProUGUI dcUnlockLevelText;
         [SerializeField] private TextMeshProUGUI dailyText;
         [SerializeField] private Button tournamentButton;
+        [SerializeField] private Image tournamentImage;
+        [SerializeField] private Sprite tournamentActiveSprite;
+        [SerializeField] private Sprite tournamentPassiveSprite;
         [SerializeField] private TextMeshProUGUI tournamentTimeRemainingText;
         [SerializeField] private TextMeshProUGUI tournamentNextRemainingText;
         [SerializeField] private TextMeshProUGUI tournamentUnlockLevelText;
@@ -67,10 +74,16 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI tutorialInfoText;
         [SerializeField] private Transform handImage;
         [SerializeField] private GridLayoutGroup boardGridLayoutGroup;
+        [SerializeField] private Image boardImage;
+        private readonly Vector2 _boardReferenceSize = new Vector2(720f, 1110f);
+        private readonly Vector2 _boardReferenceCellSize = new Vector2(105f, 250f);
+        private readonly Vector2 _boardReferenceSpacing = new Vector2(16f, 25f);
+        private RectOffset _boardReferencePadding;
         [SerializeField] private VerticalLayoutGroup gameplayVerticalLayoutGroup;
         [SerializeField] private RectTransform topbar1;
         [SerializeField] private RectTransform bottomBar;
         [SerializeField] private Vector3 tutorialHandOffset;
+        [SerializeField] private GameObject infiniteLivesImage;
         [SerializeField] private float tutorialBarAnimationDuration = 0.5f;
 
         public event Action NextBoardButtonClicked;
@@ -95,6 +108,7 @@ namespace Gameplay
         public event Action LevelProgressFillCompleted;
         public event Action TournamentButtonClicked;
         public event Action TournamentRefreshRequested;
+        public event Action ShopButtonClicked;
         public event Action<float> DailyChallengeTicked;
         public event Action<bool> DailyChallengeMoveCompleted;
         public event Action TutorialCompleted;
@@ -129,6 +143,7 @@ namespace Gameplay
 
         protected override void Awake()
         {
+            _boardReferencePadding = new RectOffset(0, 0, 60, 0);
             base.Awake();
             tutorialMaskImage.SetActive(false);
             tutorialInfoText.gameObject.SetActive(false);
@@ -136,6 +151,62 @@ namespace Gameplay
             handImage.GetComponent<Image>().raycastTarget = false;
             _tutorialHandParent = handImage.parent;
             _tutorialHandSiblingIndex = handImage.GetSiblingIndex();
+        }
+
+        public override void Show()
+        {
+            base.Show();
+            StartCoroutine(RefreshBoardLayoutAfterShow());
+        }
+
+        private IEnumerator RefreshBoardLayoutAfterShow()
+        {
+            yield return null;
+
+            if (!boardGridLayoutGroup.enabled)
+            {
+                yield break;
+            }
+
+            RefreshBoardLayout();
+        }
+
+        private void RefreshBoardLayout()
+        {
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(
+                (RectTransform)gameplayVerticalLayoutGroup.transform);
+
+            var boardRectTransform = (RectTransform)boardGridLayoutGroup.transform;
+            var boardSize = boardRectTransform.rect.size;
+            var scale = Mathf.Min(boardSize.x / _boardReferenceSize.x, boardSize.y / _boardReferenceSize.y);
+            boardGridLayoutGroup.cellSize = _boardReferenceCellSize * scale;
+            boardGridLayoutGroup.spacing = _boardReferenceSpacing * scale;
+            boardGridLayoutGroup.padding = new RectOffset(
+                Mathf.RoundToInt(_boardReferencePadding.left * scale),
+                Mathf.RoundToInt(_boardReferencePadding.right * scale),
+                Mathf.RoundToInt(_boardReferencePadding.top * scale),
+                Mathf.RoundToInt(_boardReferencePadding.bottom * scale));
+            LayoutRebuilder.ForceRebuildLayoutImmediate(boardRectTransform);
+            RefreshDealButtonLayout(boardSize);
+            board.RefreshCoinLayouts();
+        }
+
+        private void RefreshDealButtonLayout(Vector2 boardSize)
+        {
+            var spriteSize = boardImage.overrideSprite.rect.size;
+            var referenceSpriteScale = Mathf.Min(
+                dealButtonReferenceBoardSize.x / spriteSize.x,
+                dealButtonReferenceBoardSize.y / spriteSize.y);
+            var boardSpriteScale = Mathf.Min(
+                boardSize.x / spriteSize.x,
+                boardSize.y / spriteSize.y);
+            var scale = boardSpriteScale / referenceSpriteScale;
+            var dealButtonRectTransform = (RectTransform)dealButton.transform;
+            dealButtonRectTransform.anchorMin = Vector2.one * 0.5f;
+            dealButtonRectTransform.anchorMax = Vector2.one * 0.5f;
+            dealButtonRectTransform.sizeDelta = dealButtonReferenceSize * scale;
+            dealButtonRectTransform.anchoredPosition = dealButtonReferencePosition * scale;
         }
 
         private void Start()
@@ -162,6 +233,7 @@ namespace Gameplay
             dailyChallengeButton.onClick.AddListener(() => DailyChallengeButtonClicked?.Invoke());
             dcBackButton.onClick.AddListener(() => DailyChallengeBackButtonClicked?.Invoke());
             tournamentButton.onClick.AddListener(() => TournamentButtonClicked?.Invoke());
+            shopButton.onClick.AddListener(() => ShopButtonClicked?.Invoke());
         }
 
         private void Update()
@@ -195,6 +267,7 @@ namespace Gameplay
         {
             tournamentButton.gameObject.SetActive(true);
             tournamentButton.interactable = isUnlocked && (isActive || isAvailable);
+            tournamentImage.sprite = isUnlocked ? tournamentActiveSprite : tournamentPassiveSprite;
             tournamentLockImage.SetActive(!isUnlocked);
             tournamentUnlockLevelText.gameObject.SetActive(!isUnlocked);
             tournamentUnlockLevelText.SetText("Level " + unlockLevel);
@@ -244,8 +317,10 @@ namespace Gameplay
             goldText.SetText(totalGolds.ToString());
         }
 
-        public void SetLives(int currentLives, long nextLifeRegenerationRemainingSeconds)
+        public void SetLives(int currentLives, long nextLifeRegenerationRemainingSeconds, bool hasUnlimitedLives)
         {
+            infiniteLivesImage.SetActive(hasUnlimitedLives);
+            livesText.gameObject.SetActive(!hasUnlimitedLives);
             livesText.SetText(currentLives.ToString());
             var isFull = currentLives == Lives.LivesService.MaximumLives;
             fullText.gameObject.SetActive(isFull);
@@ -658,6 +733,18 @@ namespace Gameplay
             handBoosterButton.Refresh(handUnlockLevel, currentLevel, handAmount);
         }
 
+        public void PlayBoosterUnlockAnimation(BoosterType boosterType)
+        {
+            var boosterButton = boosterType switch
+            {
+                BoosterType.Shuffle => shuffleBoosterButton,
+                BoosterType.Hammer => hammerBoosterButton,
+                BoosterType.Hand => handBoosterButton,
+                _ => throw new ArgumentOutOfRangeException(nameof(boosterType), boosterType, null)
+            };
+            boosterButton.PlayUnlockAnimation();
+        }
+
         private void OnNextBoardButtonClicked()
         {
             NextBoardButtonClicked?.Invoke();
@@ -691,7 +778,7 @@ namespace Gameplay
             topbar1.gameObject.SetActive(true);
             topbar2.SetActive(true);
             bottomBar.gameObject.SetActive(true);
-            Canvas.ForceUpdateCanvases();
+            RefreshBoardLayout();
             var topbar2Transform = (RectTransform)topbar2.transform;
             _topbar1Position = topbar1.anchoredPosition;
             _topbar2Position = topbar2Transform.anchoredPosition;

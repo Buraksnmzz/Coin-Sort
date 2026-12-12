@@ -11,7 +11,8 @@ namespace Lives
 
         private readonly ISavedDataService _savedDataService;
         private readonly LivesModel _model;
-        private bool HasUnlimitedLives => _model.UnlimitedLivesUntilUnixSeconds > GetCurrentUnixSeconds();
+
+        public bool HasUnlimitedLives => _model.UnlimitedLivesUntilUnixSeconds > GetCurrentUnixSeconds();
 
         public int CurrentLives
         {

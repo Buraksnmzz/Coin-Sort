@@ -25,6 +25,7 @@ namespace OutOfMoves
 
         public void RefreshOffer()
         {
+            endGameOfferButton.gameObject.SetActive(true);
             endGameOfferButton.Refresh();
         }
 
