@@ -21,6 +21,7 @@ namespace Shop
         private void OnOkClicked()
         {
             _uiService.HidePopup<ShopRewardPresenter>();
+            Data.closed?.Invoke();
             if (!Data.isOffer)
                 _eventDispatcher.Dispatch(new ShopRewardClosedSignal(Data.rewardType == RewardType.NoAds, Data.purchaseButtonTransform));
         }

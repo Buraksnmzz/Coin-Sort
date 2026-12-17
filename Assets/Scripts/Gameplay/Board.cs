@@ -30,6 +30,7 @@ namespace Gameplay
         private const float MergePunchDuration = 0.15f;
         private const float MergeScaleDownDuration = 0.1f;
         private const float MergeScaleUpDuration = 0.2f;
+        private const float SwapMoveDuration = 0.35f;
         private static readonly Vector3 MergePunchScale = new Vector3(0.2f, 0.2f, 0f);
 
         private enum AutoPlayDealMode
@@ -45,7 +46,8 @@ namespace Gameplay
         {
             None,
             Hammer,
-            Hand
+            Hand,
+            Swap
         }
 
         [SerializeField] private Slot[] slots;
@@ -335,6 +337,12 @@ namespace Gameplay
                 return;
             }
 
+            if (_boosterMode == BoosterMode.Swap)
+            {
+                ReverseSlotCoins(slot);
+                return;
+            }
+
             if (slot == _rewardedSlot && _selectedSlot == null)
             {
                 if (!_rewardedClaimPending)
@@ -404,6 +412,81 @@ namespace Gameplay
             StopAutoPlay();
             ResetSelection();
             _boosterMode = BoosterMode.Hand;
+        }
+
+        public void ActivateSwapBooster()
+        {
+            if (IsAnimating)
+            {
+                return;
+            }
+
+            StopAutoPlay();
+            ResetSelection();
+            _boosterMode = BoosterMode.Swap;
+        }
+
+        private void ReverseSlotCoins(Slot slot)
+        {
+            if (slot.CoinCount < 2)
+            {
+                return;
+            }
+
+            var coins = new List<CoinBase>(slot.CoinCount);
+            var sourcePositions = new List<Vector3>(slot.CoinCount);
+
+            for (var coinIndex = slot.CoinCount - 1; coinIndex >= 0; coinIndex--)
+            {
+                var coin = slot.GetCoin(coinIndex);
+                coins.Add(coin);
+                sourcePositions.Add(coin.transform.position);
+            }
+
+            for (var coinIndex = 0; coinIndex < coins.Count; coinIndex++)
+                coins[coinIndex].transform.SetSiblingIndex(coinIndex);
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
+            var targetPositions = new List<Vector3>(coins.Count);
+
+            foreach (var coin in coins)
+                targetPositions.Add(coin.transform.position);
+
+            for (var coinIndex = 0; coinIndex < coins.Count; coinIndex++)
+            {
+                var coin = coins[coinIndex];
+                coin.transform.SetParent(selectedCoinParent, true);
+                coin.SetIgnoredByLayout(true);
+                coin.transform.position = sourcePositions[coinIndex];
+            }
+
+            _isBoardAnimating = true;
+            _boosterMode = BoosterMode.None;
+            var sequence = DOTween.Sequence();
+
+            for (var coinIndex = 0; coinIndex < coins.Count; coinIndex++)
+            {
+                sequence.Join(coins[coinIndex].MoveStraightTo(targetPositions[coinIndex], SwapMoveDuration)
+                    .SetEase(Ease.InOutCubic));
+            }
+
+            sequence.OnComplete(() =>
+            {
+                for (var coinIndex = 0; coinIndex < coins.Count; coinIndex++)
+                {
+                    var coin = coins[coinIndex];
+                    coin.transform.SetParent(slot.GetNextCoinParent(), true);
+                    coin.transform.SetSiblingIndex(coinIndex);
+                    coin.SetIgnoredByLayout(false);
+                }
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
+                RevealTopHiddenCoins(slot);
+                slot.RefreshIcedCountdownVisibility();
+                UpdateRetiredCoins();
+                _isBoardAnimating = false;
+                BoardStateChanged?.Invoke(CreateBoardState());
+            });
         }
 
         private IEnumerator AutoPlay()

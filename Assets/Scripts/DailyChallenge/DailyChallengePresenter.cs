@@ -1,9 +1,15 @@
-using DailyChallenge.Award;
+using System;
+using System.Collections.Generic;
+using Collectible;
+using GameConfig;
 using Gameplay;
 using General;
+using General.EventDispatcher;
 using IAP;
+using SavedData;
 using Shop;
 using UI.General;
+using UI.Shop;
 
 namespace DailyChallenge
 {
@@ -13,7 +19,9 @@ namespace DailyChallenge
         private IUIService _uiService;
         private IAdsService _adsService;
         private IIAPService _iapService;
-        private bool _shouldShowCompletedReward;
+        private ISavedDataService _savedDataService;
+        private IEventDispatcherService _eventDispatcherService;
+        private readonly Queue<int> _pendingMilestoneRewards = new Queue<int>();
         private bool _areAllDaysUnlocked;
 
         protected override void OnInitialize()
@@ -23,10 +31,11 @@ namespace DailyChallenge
             _uiService = ServiceLocator.GetService<IUIService>();
             _adsService = ServiceLocator.GetService<IAdsService>();
             _iapService = ServiceLocator.GetService<IIAPService>();
+            _savedDataService = ServiceLocator.GetService<ISavedDataService>();
+            _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
             View.PreviousMonthClicked += OnPreviousMonthClicked;
             View.NextMonthClicked += OnNextMonthClicked;
             View.PlayClicked += OnPlayClicked;
-            View.AwardsClicked += OnAwardsClicked;
             View.DayClicked += OnDayClicked;
             View.DebugCompleteDayClicked += OnDebugCompleteDayClicked;
             View.DebugResetAllDaysClicked += OnDebugResetAllDaysClicked;
@@ -34,11 +43,6 @@ namespace DailyChallenge
             View.BackButtonClicked += OnBackButtonClicked;
             View.CompletedDayPulseCompleted += OnCompletedDayPulseCompleted;
             View.UnlockAllDaysClicked += OnUnlockAllDaysClicked;
-        }
-
-        private void OnAwardsClicked()
-        {
-            _uiService.ShowPopup<AwardsPresenter>();
         }
 
         private void OnBackButtonClicked()
@@ -68,7 +72,6 @@ namespace DailyChallenge
                 View.DebugCompleteDayClicked -= OnDebugCompleteDayClicked;
                 View.DebugResetAllDaysClicked -= OnDebugResetAllDaysClicked;
                 View.DebugCompleteAllDaysClicked -= OnDebugCompleteAllDaysClicked;
-                View.AwardsClicked -= OnAwardsClicked;
                 View.BackButtonClicked -= OnBackButtonClicked;
                 View.CompletedDayPulseCompleted -= OnCompletedDayPulseCompleted;
                 View.UnlockAllDaysClicked -= OnUnlockAllDaysClicked;
@@ -176,21 +179,32 @@ namespace DailyChallenge
             var selectedDay = _dailyChallengeService.GetSelectedDay();
 
             View.SetMonthText(_dailyChallengeService.GetDisplayedMonthText());
+            View.SetTodayText(_dailyChallengeService.GetSelectedDateText());
             View.SetWeekdayHeaderLabels(_dailyChallengeService.GetAbbreviatedWeekdayNames());
             View.SetNavigationButtons(
                 _dailyChallengeService.CanNavigateToPreviousMonth(),
                 _dailyChallengeService.CanNavigateToNextMonth());
-            View.SetProgress(
+            var targetDays = _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays();
+            var claimedMilestones = new bool[targetDays.Count];
+            for (var index = 0; index < targetDays.Count; index++)
+            {
+                claimedMilestones[index] = _dailyChallengeService.IsDisplayedMonthMilestoneClaimed(targetDays[index]);
+            }
+
+            View.SetMilestones(
                 _dailyChallengeService.GetCompletedCountInDisplayedMonth(),
-                _dailyChallengeService.GetTotalCountInDisplayedMonth());
-            View.SetAward(_dailyChallengeService.DisplayedMonthDate.Month, _dailyChallengeService.GetDisplayedMonthAwardState());
+                targetDays,
+                claimedMilestones);
             View.SetPlayButton(selectedDay != null && selectedDay.Active && !selectedDay.Completed);
             View.SetPlayButtonVideoIcon(
                 selectedDay != null
                 && selectedDay.Active
                 && !selectedDay.Completed
                 && _dailyChallengeService.IsSelectedDayRewardedVideoRequired());
-            View.SetUnlockAllDaysButton(!_areAllDaysUnlocked, true);
+            var localizedPrice = _iapService.GetLocalizedPrice(ProductIds.DailyChallengeUnlockAllDays);
+            var isPurchaseAvailable = !string.IsNullOrEmpty(localizedPrice);
+            View.SetUnlockAllDaysPrice(isPurchaseAvailable ? localizedPrice : "--");
+            View.SetUnlockAllDaysButton(!_areAllDaysUnlocked, isPurchaseAvailable);
             View.SetDays(_dailyChallengeService.GetCalendarGrid());
         }
 
@@ -202,19 +216,91 @@ namespace DailyChallenge
 
             _dailyChallengeService.SetDisplayedMonth(playedDate.Value.Year, playedDate.Value.Month);
             var completedCount = _dailyChallengeService.GetCompletedCountInDisplayedMonth();
-            var totalCount = _dailyChallengeService.GetTotalCountInDisplayedMonth();
-            _shouldShowCompletedReward = totalCount > 0 && completedCount >= totalCount;
             RefreshView();
+            View.SetMilestones(
+                completedCount - 1,
+                _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays(),
+                GetDisplayedMilestoneClaimStates());
             View.PlayCompletedDayPulse(playedDate.Value.Day);
         }
 
         private void OnCompletedDayPulseCompleted()
         {
-            if (!_shouldShowCompletedReward)
+            var completedCount = _dailyChallengeService.GetCompletedCountInDisplayedMonth();
+            View.AnimateMilestoneProgress(
+                completedCount,
+                _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays(),
+                QueueMilestoneRewards);
+        }
+
+        private IReadOnlyList<bool> GetDisplayedMilestoneClaimStates()
+        {
+            var targetDays = _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays();
+            var claimedMilestones = new bool[targetDays.Count];
+            for (var index = 0; index < targetDays.Count; index++)
+            {
+                claimedMilestones[index] = _dailyChallengeService.IsDisplayedMonthMilestoneClaimed(targetDays[index]);
+            }
+
+            return claimedMilestones;
+        }
+
+        private void QueueMilestoneRewards()
+        {
+            _pendingMilestoneRewards.Clear();
+            var completedCount = _dailyChallengeService.GetCompletedCountInDisplayedMonth();
+            foreach (var targetDay in _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays())
+            {
+                if (targetDay <= completedCount && !_dailyChallengeService.IsDisplayedMonthMilestoneClaimed(targetDay))
+                    _pendingMilestoneRewards.Enqueue(targetDay);
+            }
+
+            ShowNextMilestoneReward();
+        }
+
+        private void ShowNextMilestoneReward()
+        {
+            if (_pendingMilestoneRewards.Count == 0)
                 return;
 
-            _shouldShowCompletedReward = false;
-            _uiService.ShowPopup<DailyChallengeReward1Presenter>();
+            var targetDay = _pendingMilestoneRewards.Dequeue();
+            View.PlayMilestoneCompletion(
+                targetDay,
+                _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays(),
+                () => ShowMilestoneReward(targetDay));
+        }
+
+        private void ShowMilestoneReward(int targetDay)
+        {
+            var rewardCoins = GetMilestoneRewardCoins(targetDay);
+            _dailyChallengeService.ClaimDisplayedMonthMilestone(targetDay);
+
+            var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
+            collectibleModel.TotalGolds += rewardCoins;
+            _savedDataService.SaveData(collectibleModel);
+            _eventDispatcherService.Dispatch(new CoinChangedSignal());
+
+            _uiService.ShowPopup<ShopRewardPresenter, ShopRewardData>(new ShopRewardData
+            {
+                coinReward = rewardCoins,
+                rewardType = RewardType.Coin,
+                isOffer = true,
+                closed = ShowNextMilestoneReward
+            });
+        }
+
+        private int GetMilestoneRewardCoins(int targetDay)
+        {
+            var targetDays = _dailyChallengeService.GetDisplayedMonthMilestoneTargetDays();
+            var remoteConfig = _savedDataService.GetModel<RemoteConfigModel>();
+            if (targetDay == targetDays[0])
+                return remoteConfig.dailyChallengeDay3CoinReward;
+            if (targetDay == targetDays[1])
+                return remoteConfig.dailyChallengeDay7CoinReward;
+            if (targetDay == targetDays[2])
+                return remoteConfig.dailyChallengeDay15CoinReward;
+
+            return remoteConfig.dailyChallengeMonthEndCoinReward;
         }
     }
 }

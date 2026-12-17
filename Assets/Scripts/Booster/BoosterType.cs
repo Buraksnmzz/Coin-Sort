@@ -6,7 +6,8 @@ namespace Booster
     {
         Shuffle,
         Hammer,
-        Hand
+        Hand,
+        Swap
     }
 
     public class BoosterAmountChangedSignal : ISignal

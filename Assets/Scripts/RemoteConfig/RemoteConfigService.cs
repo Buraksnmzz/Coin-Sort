@@ -52,6 +52,12 @@ namespace RemoteConfig
                 ApplyInt(root, "one_hour_reward_amount", v => _remoteConfigModel.oneHourRewardCoins = v);
                 ApplyInt(root, "starting_coins", v => _remoteConfigModel.StartingCoins = v);
                 ApplyInt(root, "win_reward_coins", v => _remoteConfigModel.winRewardCoins = v);
+                ApplyInt(root, "daily_challenge_day_3_coin_reward", v => _remoteConfigModel.dailyChallengeDay3CoinReward = v);
+                ApplyInt(root, "daily_challenge_day_7_coin_reward", v => _remoteConfigModel.dailyChallengeDay7CoinReward = v);
+                ApplyInt(root, "daily_challenge_day_15_coin_reward", v => _remoteConfigModel.dailyChallengeDay15CoinReward = v);
+                ApplyInt(root, "daily_challenge_month_end_coin_reward", v => _remoteConfigModel.dailyChallengeMonthEndCoinReward = v);
+                ApplyInt(root, "daily_challenge_continue_move_amount", v => _remoteConfigModel.dailyChallengeContinueMoveAmount = v);
+                ApplyInt(root, "daily_challenge_continue_time_seconds", v => _remoteConfigModel.dailyChallengeContinueTimeSeconds = v);
                 ApplyInt(root, "unlockable_slot_coin_cost", v => _remoteConfigModel.unlockableSlotCoinCost = v);
                 ApplyInt(root, "rentable_slot_coin_cost", v => _remoteConfigModel.rentableSlotCoinCost = v);
                 ApplyInt(root, "shuffle_cost", v => _remoteConfigModel.shuffleCost = v);
@@ -66,6 +72,7 @@ namespace RemoteConfig
                 ApplyInt(root, "shuffle_booster_coin_cost", v => _remoteConfigModel.shuffleBoosterCoinCost = v);
                 ApplyInt(root, "hammer_booster_coin_cost", v => _remoteConfigModel.hammerBoosterCoinCost = v);
                 ApplyInt(root, "hand_booster_coin_cost", v => _remoteConfigModel.handBoosterCoinCost = v);
+                ApplyInt(root, "swap_booster_coin_cost", v => _remoteConfigModel.swapBoosterCoinCost = v);
                 ApplyInt(root, "booster_coin_amount", v => _remoteConfigModel.boosterCoinAmount = v);
                 ApplyInt(root, "booster_video_amount", v => _remoteConfigModel.boosterVideoAmount = v);
                 ApplyInt(root, "lives_coin_cost", v => _remoteConfigModel.livesCoinCost = v);

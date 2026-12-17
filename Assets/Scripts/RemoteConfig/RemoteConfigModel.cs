@@ -19,7 +19,12 @@ namespace GameConfig
         public int oneHourRewardCoins = 10;
         public int StartingCoins { get; set; } = 100;
         public int winRewardCoins = 10;
-        public readonly int completeMonthCoinReward = 250;
+        public int dailyChallengeDay3CoinReward = 30;
+        public int dailyChallengeDay7CoinReward = 50;
+        public int dailyChallengeDay15CoinReward = 100;
+        public int dailyChallengeMonthEndCoinReward = 300;
+        public int dailyChallengeContinueMoveAmount = 5;
+        public int dailyChallengeContinueTimeSeconds = 15;
         public int dailyChallengeUnlockLevel = 5;
         public int tournamentUnlockLevel = 22;
         public int tournamentWinCoinPrize = 2500;
@@ -133,6 +138,7 @@ namespace GameConfig
         public int shuffleBoosterCoinCost = 250;
         public int hammerBoosterCoinCost = 270;
         public int handBoosterCoinCost = 330;
+        public int swapBoosterCoinCost = 200;
         public int boosterCoinAmount = 3;
         public int boosterVideoAmount = 1;
         public int livesCoinCost = 500;

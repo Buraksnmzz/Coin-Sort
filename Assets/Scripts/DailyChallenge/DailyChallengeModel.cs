@@ -19,5 +19,6 @@ namespace DailyChallenge
         public int PlayedDay { get; set; }
         public int PlayedAttemptCount { get; set; }
         public List<string> CompletedDays { get; set; } = new List<string>();
+        public List<string> ClaimedMilestoneRewards { get; set; } = new List<string>();
     }
 }

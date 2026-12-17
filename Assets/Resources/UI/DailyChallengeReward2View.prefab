@@ -521,7 +521,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 4957616653841168351, guid: 93db22a1d5da549a1aed1b9776d0772f, type: 3}
       propertyPath: m_fontSize
-      value: 37.45
+      value: 34.95
       objectReference: {fileID: 0}
     - target: {fileID: 4957616653841168351, guid: 93db22a1d5da549a1aed1b9776d0772f, type: 3}
       propertyPath: m_fontAsset
@@ -674,7 +674,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 651768396399473381, guid: 1fcac3382941a4386af08e259db64a80, type: 3}
       propertyPath: m_Name
-      value: DailyChallengeReward2View Variant
+      value: DailyChallengeReward2View
       objectReference: {fileID: 0}
     - target: {fileID: 4822690771188198890, guid: 1fcac3382941a4386af08e259db64a80, type: 3}
       propertyPath: m_Pivot.x
@@ -868,6 +868,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 695142915791658696}
     m_Modifications:
+    - target: {fileID: 867561186040604019, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+      propertyPath: m_TargetGraphic
+      value: 
+      objectReference: {fileID: 5152397352215318524}
     - target: {fileID: 1654346240240745418, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_Name
       value: ClaimDoubleButton
@@ -962,7 +966,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8774558301934854807, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_fontSize
-      value: 56.15
+      value: 72
       objectReference: {fileID: 0}
     - target: {fileID: 9080159173278216294, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_SizeDelta.x
@@ -993,6 +997,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 4206469849769191291, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
   m_PrefabInstance: {fileID: 8715515932911299345}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &5152397352215318524 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4572074495234958573, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+  m_PrefabInstance: {fileID: 8715515932911299345}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &8428919760782265954 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 867561186040604019, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
@@ -1012,6 +1027,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 695142915791658696}
     m_Modifications:
+    - target: {fileID: 867561186040604019, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+      propertyPath: m_TargetGraphic
+      value: 
+      objectReference: {fileID: 4739091990755877278}
     - target: {fileID: 1654346240240745418, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_Name
       value: ClaimButton
@@ -1106,7 +1125,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8774558301934854807, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_fontSize
-      value: 49.4
+      value: 72
       objectReference: {fileID: 0}
     - target: {fileID: 9080159173278216294, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_SizeDelta.y
@@ -1121,6 +1140,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+--- !u!114 &4739091990755877278 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4572074495234958573, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+  m_PrefabInstance: {fileID: 9131020245702362483}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &4960579215500993032 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4206469849769191291, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}

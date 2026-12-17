@@ -31,6 +31,7 @@ namespace Gameplay
         [SerializeField] private BoosterButton shuffleBoosterButton;
         [SerializeField] private BoosterButton hammerBoosterButton;
         [SerializeField] private BoosterButton handBoosterButton;
+        [SerializeField] private BoosterButton swapBoosterButton;
         [SerializeField] private Button autoPlayButton;
         [SerializeField] private Button stopAutoPlayButton;
         [SerializeField] private Button debugEasyDealButton;
@@ -38,7 +39,7 @@ namespace Gameplay
         [SerializeField] private Button debugHardDealButton;
         [SerializeField] private Button debugAutoMergeDealButton;
         [SerializeField] private Button debugSmartDealButton;
-        [SerializeField] private Button livesButton;
+        [SerializeField] private Button livesButton;    
         [SerializeField] private Button goldButton;
         [SerializeField] private TextMeshProUGUI livesText;
         [SerializeField] private TextMeshProUGUI goldText;
@@ -51,6 +52,9 @@ namespace Gameplay
         [SerializeField] private GameObject dailyChallengeLockImage;
         [SerializeField] private TextMeshProUGUI dcUnlockLevelText;
         [SerializeField] private TextMeshProUGUI dailyText;
+        [SerializeField] private Image dailyImage;
+        [SerializeField] private Sprite dailyActiveSprite;
+        [SerializeField] private Sprite dailyPassiveSprite;
         [SerializeField] private Button tournamentButton;
         [SerializeField] private Image tournamentImage;
         [SerializeField] private Sprite tournamentActiveSprite;
@@ -64,11 +68,15 @@ namespace Gameplay
         [SerializeField] private GameObject topbar2;
         [SerializeField] private GameObject normalLevelInfo;
         [SerializeField] private GameObject dailyChallengeLevelInfo;
+        [SerializeField] private Image difficultyImageDc;
+        [SerializeField] private Sprite hardSpriteDc;
+        [SerializeField] private Sprite normalSpriteDc;
         [SerializeField] private TextMeshProUGUI dateText;
         [SerializeField] private TextMeshProUGUI remainingMovesText;
         [SerializeField] private GameObject remainingTimeObject;
         [SerializeField] private TextMeshProUGUI remainingTimeText;
-        [SerializeField] private Image hardImage;
+        [SerializeField] private GameObject hardTextDc;
+        [SerializeField] private GameObject normalTextDc;
         [SerializeField] private Button dcBackButton;
         [SerializeField] private GameObject tutorialMaskImage;
         [SerializeField] private TextMeshProUGUI tutorialInfoText;
@@ -80,11 +88,12 @@ namespace Gameplay
         private readonly Vector2 _boardReferenceSpacing = new Vector2(16f, 25f);
         private RectOffset _boardReferencePadding;
         [SerializeField] private VerticalLayoutGroup gameplayVerticalLayoutGroup;
-        [SerializeField] private RectTransform topbar1;
-        [SerializeField] private RectTransform bottomBar;
         [SerializeField] private Vector3 tutorialHandOffset;
         [SerializeField] private GameObject infiniteLivesImage;
-        [SerializeField] private float tutorialBarAnimationDuration = 0.5f;
+        [SerializeField] private GameObject dcIndicatorText;
+        [SerializeField] private GameObject dealText;
+        [SerializeField] private GameObject coinNotifyImage;
+        [SerializeField] private float tutorialMergeMaskAlpha = 0.2f;
 
         public event Action NextBoardButtonClicked;
         public event Action PreviousBoardButtonClicked;
@@ -94,6 +103,7 @@ namespace Gameplay
         public event Action LivesButtonClicked;
         public event Action GoldButtonClicked;
         public event Action LivesRefreshRequested;
+        public event Action DailyRewardRefreshRequested;
         public event Action InitialOutOfMovesDelayElapsed;
         public event Action<IReadOnlyList<int>> CoinsCreated;
         public event Action<int, int> HighestTierCoinsDestroyed;
@@ -127,9 +137,8 @@ namespace Gameplay
         private int _highlightedTutorialTargetSiblingIndex;
         private Transform _tutorialHandParent;
         private int _tutorialHandSiblingIndex;
-        private Vector2 _topbar1Position;
-        private Vector2 _topbar2Position;
-        private Vector2 _bottomBarPosition;
+        private Image _tutorialMask;
+        private float _tutorialMaskDefaultAlpha;
 
         private static readonly int[] TutorialSlotSequence =
         {
@@ -145,6 +154,8 @@ namespace Gameplay
         {
             _boardReferencePadding = new RectOffset(0, 0, 60, 0);
             base.Awake();
+            _tutorialMask = tutorialMaskImage.GetComponent<Image>();
+            _tutorialMaskDefaultAlpha = _tutorialMask.color.a;
             tutorialMaskImage.SetActive(false);
             tutorialInfoText.gameObject.SetActive(false);
             handImage.gameObject.SetActive(false);
@@ -226,6 +237,7 @@ namespace Gameplay
             shuffleBoosterButton.Clicked += OnBoosterButtonClicked;
             hammerBoosterButton.Clicked += OnBoosterButtonClicked;
             handBoosterButton.Clicked += OnBoosterButtonClicked;
+            swapBoosterButton.Clicked += OnBoosterButtonClicked;
             dailyRewardButton.onClick.AddListener(OnDailyRewardButtonClicked);
             livesButton.onClick.AddListener(OnLivesButtonClicked);
             goldButton.onClick.AddListener(OnGoldButtonClicked);
@@ -245,6 +257,7 @@ namespace Gameplay
             }
 
             LivesRefreshRequested?.Invoke();
+            DailyRewardRefreshRequested?.Invoke();
             ProgressiveOfferRefreshRequested?.Invoke();
             TournamentRefreshRequested?.Invoke();
         }
@@ -317,6 +330,11 @@ namespace Gameplay
             goldText.SetText(totalGolds.ToString());
         }
 
+        public void SetCoinNotifyActive(bool isActive)
+        {
+            coinNotifyImage.SetActive(isActive);
+        }
+
         public void SetLives(int currentLives, long nextLifeRegenerationRemainingSeconds, bool hasUnlimitedLives)
         {
             infiniteLivesImage.SetActive(hasUnlimitedLives);
@@ -365,13 +383,6 @@ namespace Gameplay
             board.Initialize(boardState);
         }
 
-        public void PrepareTutorial()
-        {
-            topbar1.gameObject.SetActive(false);
-            topbar2.SetActive(false);
-            bottomBar.gameObject.SetActive(false);
-        }
-
         public void StartTutorial()
         {
             StartCoroutine(StartTutorialAfterDelay());
@@ -414,7 +425,7 @@ namespace Gameplay
             tutorialInfoText.gameObject.SetActive(false);
             if (IsTutorialMergeStep())
             {
-                tutorialMaskImage.SetActive(false);
+                SetTutorialMaskAlpha(tutorialMergeMaskAlpha);
             }
         }
 
@@ -470,6 +481,7 @@ namespace Gameplay
 
         private void ShowTutorialGuidance(Transform target, string message)
         {
+            SetTutorialMaskAlpha(_tutorialMaskDefaultAlpha);
             tutorialMaskImage.SetActive(true);
             tutorialInfoText.gameObject.SetActive(true);
             handImage.gameObject.SetActive(true);
@@ -477,6 +489,13 @@ namespace Gameplay
             handImage.SetParent(panel, true);
             handImage.SetAsLastSibling();
             tutorialInfoText.SetText(message);
+        }
+
+        private void SetTutorialMaskAlpha(float alpha)
+        {
+            var color = _tutorialMask.color;
+            color.a = alpha;
+            _tutorialMask.color = color;
         }
 
         private bool IsTutorialMergeStep()
@@ -488,20 +507,27 @@ namespace Gameplay
         {
             _isDailyChallenge = true;
             board.SetDailyChallengeMode(true);
-            topbar2.SetActive(false);
+            SetTopbarChildrenActive(false);
             normalLevelInfo.SetActive(false);
             dailyChallengeLevelInfo.SetActive(true);
-            hardImage.gameObject.SetActive(puzzle.Difficulty == DailyChallengeDifficulty.Hard);
-            dealButton.gameObject.SetActive(false);
+            hardTextDc.SetActive(puzzle.Difficulty == DailyChallengeDifficulty.Hard);
+            normalTextDc.SetActive(puzzle.Difficulty == DailyChallengeDifficulty.Normal);
+            difficultyImageDc.sprite = puzzle.Difficulty == DailyChallengeDifficulty.Hard ? hardSpriteDc : normalSpriteDc;
+            dealButton.interactable = false;
+            dealButton.image.enabled = false;
+            dealText.SetActive(false);
+            dcIndicatorText.SetActive(true);
             shuffleBoosterButton.gameObject.SetActive(false);
             hammerBoosterButton.gameObject.SetActive(false);
             handBoosterButton.gameObject.SetActive(true);
+            swapBoosterButton.gameObject.SetActive(true);
             autoPlayButton.gameObject.SetActive(true);
             stopAutoPlayButton.gameObject.SetActive(true);
             dailyChallengeButton.gameObject.SetActive(false);
             dcBackButton.gameObject.SetActive(true);
             progressiveOfferButton.gameObject.SetActive(false);
             tournamentButton.gameObject.SetActive(false);
+            livesButton.gameObject.SetActive(false);
             SetBoard(puzzle.CreateBoardState());
         }
 
@@ -509,22 +535,36 @@ namespace Gameplay
         {
             _isDailyChallenge = false;
             board.SetDailyChallengeMode(false);
-            topbar2.SetActive(true);
+            SetTopbarChildrenActive(true);
             normalLevelInfo.SetActive(true);
             dailyChallengeLevelInfo.SetActive(false);
-            dealButton.gameObject.SetActive(true);
+            dealButton.interactable = true;
+            dealButton.image.enabled = true;
+            dealText.SetActive(true);
+            dcIndicatorText.SetActive(false);
             shuffleBoosterButton.gameObject.SetActive(true);
             hammerBoosterButton.gameObject.SetActive(true);
             handBoosterButton.gameObject.SetActive(true);
+            swapBoosterButton.gameObject.SetActive(false);
             autoPlayButton.gameObject.SetActive(true);
             dailyChallengeButton.gameObject.SetActive(true);
             dcBackButton.gameObject.SetActive(false);
+            livesButton.gameObject.SetActive(true);
+        }
+
+        private void SetTopbarChildrenActive(bool isActive)
+        {
+            topbar2.SetActive(true);
+
+            for (var childIndex = 0; childIndex < topbar2.transform.childCount; childIndex++)
+                topbar2.transform.GetChild(childIndex).gameObject.SetActive(isActive);
         }
 
         public void SetDailyChallengeAvailability(int currentLevel, int unlockLevel)
         {
             var isUnlocked = currentLevel >= unlockLevel;
             dailyChallengeButton.interactable = isUnlocked;
+            dailyImage.sprite = isUnlocked ? dailyActiveSprite : dailyPassiveSprite;
             dailyText.gameObject.SetActive(isUnlocked);
             dailyChallengeLockImage.SetActive(!isUnlocked);
             dcUnlockLevelText.gameObject.SetActive(!isUnlocked);
@@ -637,6 +677,11 @@ namespace Gameplay
             board.ActivateHandBooster();
         }
 
+        public void ActivateSwapBooster()
+        {
+            board.ActivateSwapBooster();
+        }
+
         public void SetUsesEasyDeal(bool usesEasyDeal)
         {
             board.SetUsesEasyDeal(usesEasyDeal);
@@ -726,11 +771,13 @@ namespace Gameplay
                 });
         }
 
-        public void SetBoosterStates(int currentLevel, int shuffleUnlockLevel, int shuffleAmount, int hammerUnlockLevel, int hammerAmount, int handUnlockLevel, int handAmount)
+        public void SetBoosterStates(int currentLevel, int shuffleUnlockLevel, int shuffleAmount, int hammerUnlockLevel,
+            int hammerAmount, int handUnlockLevel, int handAmount, int swapAmount)
         {
             shuffleBoosterButton.Refresh(shuffleUnlockLevel, currentLevel, shuffleAmount);
             hammerBoosterButton.Refresh(hammerUnlockLevel, currentLevel, hammerAmount);
             handBoosterButton.Refresh(handUnlockLevel, currentLevel, handAmount);
+            swapBoosterButton.Refresh(0, currentLevel, swapAmount);
         }
 
         public void PlayBoosterUnlockAnimation(BoosterType boosterType)
@@ -775,37 +822,8 @@ namespace Gameplay
             tutorialInfoText.gameObject.SetActive(false);
             boardGridLayoutGroup.enabled = true;
             LayoutRebuilder.ForceRebuildLayoutImmediate(boardGridLayoutGroup.GetComponent<RectTransform>());
-            topbar1.gameObject.SetActive(true);
-            topbar2.SetActive(true);
-            bottomBar.gameObject.SetActive(true);
             RefreshBoardLayout();
-            var topbar2Transform = (RectTransform)topbar2.transform;
-            _topbar1Position = topbar1.anchoredPosition;
-            _topbar2Position = topbar2Transform.anchoredPosition;
-            _bottomBarPosition = bottomBar.anchoredPosition;
-            gameplayVerticalLayoutGroup.enabled = false;
-            DOTween.Sequence()
-                .Join(CreateTutorialBarTween(topbar1, _topbar1Position, Vector2.up * topbar1.rect.height))
-                .Join(CreateTutorialBarTween(
-                    topbar2Transform,
-                    _topbar2Position,
-                    Vector2.up * topbar2Transform.rect.height))
-                .Join(CreateTutorialBarTween(bottomBar, _bottomBarPosition, Vector2.down * bottomBar.rect.height))
-                .SetLink(gameObject)
-                .OnComplete(() =>
-                {
-                    gameplayVerticalLayoutGroup.enabled = true;
-                    LayoutRebuilder.ForceRebuildLayoutImmediate(
-                        gameplayVerticalLayoutGroup.GetComponent<RectTransform>());
-                });
             TutorialCompleted?.Invoke();
-        }
-
-        private Tween CreateTutorialBarTween(RectTransform bar, Vector2 targetPosition, Vector2 hiddenOffset)
-        {
-            bar.anchoredPosition = targetPosition + hiddenOffset;
-            return bar.DOAnchorPos(targetPosition, tutorialBarAnimationDuration)
-                .SetEase(Ease.OutCubic);
         }
 
         private void OnDebugEasyDealButtonClicked()

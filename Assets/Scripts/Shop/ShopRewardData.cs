@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Shop
@@ -13,6 +14,7 @@ namespace Shop
         public RewardType rewardType;
         public Transform purchaseButtonTransform;
         public bool isOffer;
+        public Action closed;
     }
 
     public enum RewardType

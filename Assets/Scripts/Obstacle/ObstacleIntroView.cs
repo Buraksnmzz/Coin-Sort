@@ -30,22 +30,22 @@ namespace Obstacle
             {
                 case CoinType.Rainbow:
                     obstacleImage.sprite = rainbowSprite;
-                    obstacleName.SetText("Rainbow Coin Unlocked");
-                    obstacleDescription.SetText("Rainbow coins transform into the coin type beneath them.");
+                    obstacleName.SetText("Rainbow Coin");
+                    obstacleDescription.SetText("Place Rainbow Moneys next to different moneys to  get the same one!");
                     break;
                 case CoinType.Hidden:
                     obstacleImage.sprite = hiddenSprite;
-                    obstacleName.SetText("Hidden Coins Unlocked");
-                    obstacleDescription.SetText("Move the top coins to reveal the hidden coins.");
+                    obstacleName.SetText("Hidden Coins");
+                    obstacleDescription.SetText("Clear the way to reveal the Hidden Coins!");
                     break;
                 case CoinType.Sticky:
                     obstacleImage.sprite = stickySprite;
-                    obstacleName.SetText("Sticky Coins Unlocked");
+                    obstacleName.SetText("Sticky Coins");
                     obstacleDescription.SetText("Sticky coins move together until their stack is completed.");
                     break;
                 case CoinType.Iced:
                     obstacleImage.sprite = icedSprite;
-                    obstacleName.SetText("Iced Coins Unlocked");
+                    obstacleName.SetText("Iced Coins");
                     obstacleDescription.SetText("Deal coins to break the ice before moving iced coins.");
                     break;
                 default:

@@ -127,7 +127,8 @@ namespace DailyChallenge
                     Day = day.DayNumber,
                     Completed = day.Completed,
                     Active = day.Active,
-                    Selected = isSelected
+                    Selected = isSelected,
+                    State = day.State
                 });
             }
 
@@ -255,6 +256,14 @@ namespace DailyChallenge
             return DisplayedMonthDate.ToString("MMMM yyyy", GetCurrentCulture());
         }
 
+        public string GetSelectedDateText()
+        {
+            var selectedDate = GetSelectedDate();
+            return selectedDate.HasValue
+                ? selectedDate.Value.ToString("MMM d", GetCurrentCulture())
+                : string.Empty;
+        }
+
         public IReadOnlyList<string> GetAbbreviatedWeekdayNames()
         {
             return GetCurrentCulture().DateTimeFormat.AbbreviatedDayNames;
@@ -292,6 +301,26 @@ namespace DailyChallenge
         public int GetTotalCountInDisplayedMonth()
         {
             return DateTime.DaysInMonth(_model.DisplayedYear, _model.DisplayedMonth);
+        }
+
+        public IReadOnlyList<int> GetDisplayedMonthMilestoneTargetDays()
+        {
+            return new[] { 3, 7, 15, GetTotalCountInDisplayedMonth() };
+        }
+
+        public bool IsDisplayedMonthMilestoneClaimed(int targetDay)
+        {
+            return _model.ClaimedMilestoneRewards.Contains(ToMilestoneKey(DisplayedMonthDate, targetDay));
+        }
+
+        public void ClaimDisplayedMonthMilestone(int targetDay)
+        {
+            var milestoneKey = ToMilestoneKey(DisplayedMonthDate, targetDay);
+            if (_model.ClaimedMilestoneRewards.Contains(milestoneKey))
+                return;
+
+            _model.ClaimedMilestoneRewards.Add(milestoneKey);
+            _savedDataService.SaveData(_model);
         }
 
         public bool CanNavigateToPreviousMonth()
@@ -470,6 +499,11 @@ namespace DailyChallenge
                 _model.CompletedDays.Remove(ToKey(day.Date));
             }
 
+            foreach (var targetDay in GetDisplayedMonthMilestoneTargetDays())
+            {
+                _model.ClaimedMilestoneRewards.Remove(ToMilestoneKey(DisplayedMonthDate, targetDay));
+            }
+
             _savedDataService.SaveData(_model);
         }
 
@@ -503,6 +537,11 @@ namespace DailyChallenge
             if (_model.CompletedDays == null)
             {
                 _model.CompletedDays = new List<string>();
+            }
+
+            if (_model.ClaimedMilestoneRewards == null)
+            {
+                _model.ClaimedMilestoneRewards = new List<string>();
             }
 
             SetDisplayedMonth(new DateTime(_model.DisplayedYear, _model.DisplayedMonth, 1));
@@ -562,10 +601,7 @@ namespace DailyChallenge
         private bool IsActive(DateTime date)
         {
             var normalizedDate = date.Date;
-            var lastActiveDate = _areAllDaysUnlocked
-                ? CurrentMonthDate.AddMonths(1).AddDays(-1)
-                : DateTime.Today;
-            return normalizedDate >= FirstAvailableMonthDate && normalizedDate <= lastActiveDate;
+            return normalizedDate >= FirstAvailableMonthDate && normalizedDate <= DateTime.Today;
         }
 
         private static DateTime GetInstallMonthDate()
@@ -666,6 +702,11 @@ namespace DailyChallenge
         private static string ToKey(DateTime date)
         {
             return date.ToString("yyyy-MM-dd");
+        }
+
+        private static string ToMilestoneKey(DateTime monthDate, int targetDay)
+        {
+            return $"{monthDate:yyyy-MM}-{targetDay}";
         }
 
     }

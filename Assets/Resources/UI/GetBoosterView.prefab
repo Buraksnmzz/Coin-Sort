@@ -671,6 +671,7 @@ MonoBehaviour:
   hammerSprite: {fileID: 21300000, guid: 2fd39c23622c84e8b84f2a2c3a80bb13, type: 3}
   fanSprite: {fileID: 21300000, guid: 012ba7b4c5289406cb111b7ed78d114f, type: 3}
   handSprite: {fileID: 21300000, guid: 900da1d79e7e847f8bf24102ad3d6b59, type: 3}
+  swapSprite: {fileID: 21300000, guid: 52fefa6078ec44fa997b319f0cfd49f0, type: 3}
   coinFlyAnimator: {fileID: 6735831063066564911}
 --- !u!114 &7829470949871091764 stripped
 MonoBehaviour:
@@ -691,6 +692,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1631987196580786065}
     m_Modifications:
+    - target: {fileID: 867561186040604019, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+      propertyPath: m_TargetGraphic
+      value: 
+      objectReference: {fileID: 3339896636127011820}
     - target: {fileID: 1654346240240745418, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_Name
       value: VideoButton
@@ -785,7 +790,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8774558301934854807, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_fontSize
-      value: 52.4
+      value: 53.65
       objectReference: {fileID: 0}
     - target: {fileID: 8774558301934854807, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_HorizontalAlignment
@@ -842,6 +847,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 4206469849769191291, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
   m_PrefabInstance: {fileID: 1237073503375918849}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &3339896636127011820 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4572074495234958573, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+  m_PrefabInstance: {fileID: 1237073503375918849}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &6118760606942357977
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -967,6 +983,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1631987196580786065}
     m_Modifications:
+    - target: {fileID: 336281454803702864, guid: 89a0714be1c1b4023a0db2900a598574, type: 3}
+      propertyPath: m_fontSize
+      value: 62.1
+      objectReference: {fileID: 0}
     - target: {fileID: 5120498699424387516, guid: 89a0714be1c1b4023a0db2900a598574, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -1051,6 +1071,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: CoinButton
       objectReference: {fileID: 0}
+    - target: {fileID: 8171212217345479604, guid: 89a0714be1c1b4023a0db2900a598574, type: 3}
+      propertyPath: m_TargetGraphic
+      value: 
+      objectReference: {fileID: 4120176414692587215}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1065,6 +1089,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &4120176414692587215 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4763838624337891882, guid: 89a0714be1c1b4023a0db2900a598574, type: 3}
+  m_PrefabInstance: {fileID: 8876950436012336357}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!224 &4341163361720464729 stripped

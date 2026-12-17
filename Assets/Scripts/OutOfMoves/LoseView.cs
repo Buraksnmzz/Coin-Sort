@@ -2,25 +2,35 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using Shop;
+using UI.General;
 
 namespace OutOfMoves
 {
     public class LoseView: BaseView
     {
         [SerializeField] private Button closeButton;
-        [SerializeField] private Button continueButton;
+        [SerializeField] private Button continueWithCoinButton;
+        [SerializeField] private Button continueWithVideoButton;
         [SerializeField] private ShopPackButton endGameOfferButton;
+        [SerializeField] private CoinFlyAnimator coinFlyAnimator;
 
         public event Action CloseButtonClicked;
-        public event Action ContinueButtonClicked;
+        public event Action ContinueWithCoinButtonClicked;
+        public event Action ContinueWithVideoButtonClicked;
         public event Action EndGameOfferPurchased;
 
         protected override void Awake()
         {
             base.Awake();
             closeButton.onClick.AddListener(OnCloseButtonClicked);
-            continueButton.onClick.AddListener(OnContinueButtonClicked);
+            continueWithCoinButton.onClick.AddListener(OnContinueWithCoinButtonClicked);
+            continueWithVideoButton.onClick.AddListener(OnContinueWithVideoButtonClicked);
             endGameOfferButton.Purchased += () => EndGameOfferPurchased?.Invoke();
+        }
+        
+        public void SetCoinAmount(int coinAmount)
+        {
+            coinFlyAnimator.SetCoinCount(coinAmount);
         }
 
         public void RefreshOffer()
@@ -34,9 +44,14 @@ namespace OutOfMoves
             CloseButtonClicked?.Invoke();
         }
 
-        private void OnContinueButtonClicked()
+        private void OnContinueWithCoinButtonClicked()
         {
-            ContinueButtonClicked?.Invoke();
+            ContinueWithCoinButtonClicked?.Invoke();
+        }
+
+        private void OnContinueWithVideoButtonClicked()
+        {
+            ContinueWithVideoButtonClicked?.Invoke();
         }
     }
 }

@@ -33,7 +33,7 @@ namespace DailyChallenge
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             var remoteConfigModel = _savedDataService.GetModel<RemoteConfigModel>();
             var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
-            _rewardCoins = remoteConfigModel.completeMonthCoinReward;
+            _rewardCoins = remoteConfigModel.dailyChallengeMonthEndCoinReward;
             View.SetCoinWonAmount(_rewardCoins);
             View.SetCoinCount(collectibleModel.TotalGolds);
             View.SetButtonsInteractable(true);

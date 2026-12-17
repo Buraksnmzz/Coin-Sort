@@ -19,6 +19,7 @@ namespace Booster
         [SerializeField] private Sprite hammerSprite;
         [SerializeField] private Sprite fanSprite;
         [SerializeField] private Sprite handSprite;
+        [SerializeField] private Sprite swapSprite;
         [SerializeField] private CoinFlyAnimator coinFlyAnimator;
 
         public event Action CloseButtonClicked;
@@ -52,6 +53,10 @@ namespace Booster
                 case BoosterType.Hand:
                     boosterImage.sprite = handSprite;
                     boosterInfoText.SetText("You can move one coin to another slot.");
+                    break;
+                case BoosterType.Swap:
+                    boosterImage.sprite = swapSprite;
+                    boosterInfoText.SetText("You can reverse all coins in one slot.");
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(boosterType), boosterType, null);

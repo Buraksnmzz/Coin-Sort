@@ -43,6 +43,7 @@ namespace Booster
                 BoosterType.Shuffle => config.shuffleBoosterCoinCost,
                 BoosterType.Hammer => config.hammerBoosterCoinCost,
                 BoosterType.Hand => config.handBoosterCoinCost,
+                BoosterType.Swap => config.swapBoosterCoinCost,
                 _ => throw new ArgumentOutOfRangeException(nameof(Data), Data, null)
             };
             View.SetBooster(Data, _coinAmount, _coinCost, _videoAmount);

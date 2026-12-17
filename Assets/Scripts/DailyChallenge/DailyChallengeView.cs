@@ -1,18 +1,82 @@
 using System;
 using System.Collections.Generic;
-using DailyChallenge.Award;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace DailyChallenge
 {
+    [Serializable]
+    public sealed class DailyChallengeGiftNode
+    {
+        private const float GiftClosedTargetScale = 0.5f;
+        private const float CompletionAnimationDuration = 0.5f;
+
+        [SerializeField] private GameObject giftOpen;
+        [SerializeField] private GameObject giftClosed;
+        [SerializeField] private GameObject completedImage;
+        [SerializeField] private TextMeshProUGUI targetDayText;
+
+        private Sequence _completionSequence;
+
+        public void SetState(int targetDay, bool isClaimed)
+        {
+            targetDayText.text = targetDay.ToString();
+            giftClosed.SetActive(!isClaimed);
+            giftClosed.transform.localScale = Vector3.one;
+            giftOpen.SetActive(isClaimed);
+            giftOpen.transform.localScale = Vector3.one;
+            completedImage.SetActive(isClaimed);
+            completedImage.transform.localScale = Vector3.one;
+        }
+
+        public void PlayCompletion(Action completed)
+        {
+            _completionSequence?.Kill();
+            giftClosed.SetActive(true);
+            giftClosed.transform.localScale = Vector3.one;
+            giftOpen.SetActive(false);
+            giftOpen.transform.localScale = Vector3.one * GiftClosedTargetScale;
+            completedImage.SetActive(false);
+            completedImage.transform.localScale = Vector3.zero;
+
+            _completionSequence = DOTween.Sequence()
+                .Append(giftClosed.transform
+                    .DOScale(GiftClosedTargetScale, CompletionAnimationDuration)
+                    .SetEase(Ease.InBack))
+                .AppendCallback(() =>
+                {
+                    giftClosed.SetActive(false);
+                    giftOpen.SetActive(true);
+                    completedImage.SetActive(true);
+                })
+                .Append(giftOpen.transform
+                    .DOScale(Vector3.one, CompletionAnimationDuration)
+                    .SetEase(Ease.OutBack, 3))
+                .Join(completedImage.transform
+                    .DOScale(Vector3.one, CompletionAnimationDuration)
+                    .SetEase(Ease.OutBack))
+                .OnComplete(() => completed?.Invoke());
+        }
+
+        public void KillAnimation()
+        {
+            _completionSequence?.Kill();
+        }
+    }
+
     public class DailyChallengeView : BaseView
     {
+        private const float FillAnimationDuration = 0.8f;
+        private const int CalendarColumnCount = 7;
+        private const int CompactCalendarRowCount = 7;
+        private const float CompactCalendarCellSize = 58f;
+        private const float StandardCalendarCellSize = 64f;
+
         public event Action PreviousMonthClicked;
         public event Action NextMonthClicked;
         public event Action PlayClicked;
-        public event Action AwardsClicked;
         public event Action<int> DayClicked;
         public event Action DebugCompleteDayClicked;
         public event Action DebugResetAllDaysClicked;
@@ -25,31 +89,29 @@ namespace DailyChallenge
         [SerializeField] private Button nextMonthButton;
         [SerializeField] private Button playButton;
         [SerializeField] private Button backButton;
-        [SerializeField] private Button awardsButton;
         [SerializeField] private Button debugCompleteDayButton;
         [SerializeField] private Button debugResetAllDaysButton;
         [SerializeField] private Button debugCompleteAllDaysButton;
         [SerializeField] private TextMeshProUGUI monthText;
-        [SerializeField] private TextMeshProUGUI progressText;
         [SerializeField] private Transform dayContainer;
         [SerializeField] private DailyChallengeDayView dayPrefab;
         [SerializeField] private TMP_Text[] weekdayHeaderLabels;
-        [SerializeField] private Image awardImageActive;
-        [SerializeField] private Image awardImageInactive;
-        [SerializeField] private Image awardImageCompleted;
-        [SerializeField] private RectTransform rewardParent;
-        [SerializeField] private AwardMonthSpriteConfig awardMonthSpriteConfig;
+        [SerializeField] private Image milestoneFillImage;
+        [SerializeField] private DailyChallengeGiftNode[] giftNodes;
         [SerializeField] private GameObject playButtonVideoIcon;
         [SerializeField] private Button unlockAllDaysButton;
+        [SerializeField] private TextMeshProUGUI todayText;
+        [SerializeField] private TextMeshProUGUI unlockLevelsPriceText;
+        [SerializeField] private GridLayoutGroup calendarGridLayout;
 
         private readonly List<DailyChallengeDayView> _dayViews = new List<DailyChallengeDayView>();
+        private Tween _fillTween;
 
         private void Start()
         {
             previousMonthButton.onClick.AddListener(() => PreviousMonthClicked?.Invoke());
             nextMonthButton.onClick.AddListener(() => NextMonthClicked?.Invoke());
             playButton.onClick.AddListener(() => PlayClicked?.Invoke());
-            awardsButton.onClick.AddListener(() => AwardsClicked?.Invoke());
             debugCompleteDayButton.onClick.AddListener(() => DebugCompleteDayClicked?.Invoke());
             debugResetAllDaysButton.onClick.AddListener(() => DebugResetAllDaysClicked?.Invoke());
             debugCompleteAllDaysButton.onClick.AddListener(() => DebugCompleteAllDaysClicked?.Invoke());
@@ -66,6 +128,11 @@ namespace DailyChallenge
         public void SetMonthText(string value)
         {
             monthText.text = value;
+        }
+
+        public void SetTodayText(string value)
+        {
+            todayText.text = value;
         }
 
         public void SetWeekdayHeaderLabels(IReadOnlyList<string> weekdayLabels)
@@ -90,14 +157,6 @@ namespace DailyChallenge
         public void SetPlayButton(bool isInteractable)
         {
             playButton.gameObject.SetActive(isInteractable);
-            if (isInteractable)
-            {
-                rewardParent.sizeDelta = new Vector2(400, 400);
-            }
-            else
-            {
-                rewardParent.sizeDelta = new Vector2(540, 540);
-            }
         }
 
         public void SetPlayButtonVideoIcon(bool isActive)
@@ -111,19 +170,47 @@ namespace DailyChallenge
             unlockAllDaysButton.interactable = isInteractable;
         }
 
-        public void SetProgress(int completedCount, int totalCount)
+        public void SetUnlockAllDaysPrice(string value)
         {
-            progressText.text = completedCount + "/" + totalCount;
+            unlockLevelsPriceText.text = value;
         }
 
-        public void SetAward(int month, AwardState state)
+        public void SetMilestones(
+            int completedDayCount,
+            IReadOnlyList<int> targetDays,
+            IReadOnlyList<bool> claimedMilestones)
         {
-            SetImageSprite(awardImageActive, awardMonthSpriteConfig != null ? awardMonthSpriteConfig.GetActiveSprite(month) : null);
-            SetImageSprite(awardImageCompleted, awardMonthSpriteConfig != null ? awardMonthSpriteConfig.GetCompletedSprite(month) : null);
+            _fillTween?.Kill();
+            milestoneFillImage.fillAmount = CalculateFillAmount(completedDayCount, targetDays);
 
-            SetImageActive(awardImageActive, state == AwardState.Active);
-            SetImageActive(awardImageInactive, state == AwardState.Inactive);
-            SetImageActive(awardImageCompleted, state == AwardState.Completed);
+            for (var index = 0; index < giftNodes.Length; index++)
+            {
+                giftNodes[index].SetState(targetDays[index], claimedMilestones[index]);
+            }
+        }
+
+        public void AnimateMilestoneProgress(
+            int completedDayCount,
+            IReadOnlyList<int> targetDays,
+            Action completed)
+        {
+            _fillTween?.Kill();
+            _fillTween = milestoneFillImage
+                .DOFillAmount(CalculateFillAmount(completedDayCount, targetDays), FillAnimationDuration)
+                .SetEase(Ease.InOutSine)
+                .OnComplete(() => completed?.Invoke());
+        }
+
+        public void PlayMilestoneCompletion(int targetDay, IReadOnlyList<int> targetDays, Action completed)
+        {
+            for (var index = 0; index < targetDays.Count; index++)
+            {
+                if (targetDays[index] != targetDay)
+                    continue;
+
+                giftNodes[index].PlayCompletion(completed);
+                return;
+            }
         }
 
         public void SetDays(IReadOnlyList<DailyChallengeDayModel> days)
@@ -132,6 +219,13 @@ namespace DailyChallenge
 
             if (dayPrefab == null || dayContainer == null)
                 return;
+
+            var calendarCellCount = days.Count + weekdayHeaderLabels.Length;
+            var calendarRowCount = Mathf.CeilToInt(calendarCellCount / (float)CalendarColumnCount);
+            var cellSize = calendarRowCount >= CompactCalendarRowCount
+                ? CompactCalendarCellSize
+                : StandardCalendarCellSize;
+            calendarGridLayout.cellSize = new Vector2(cellSize, cellSize);
 
             foreach (var day in days)
             {
@@ -170,14 +264,17 @@ namespace DailyChallenge
                 debugResetAllDaysButton.onClick.RemoveAllListeners();
             if (debugCompleteAllDaysButton != null)
                 debugCompleteAllDaysButton.onClick.RemoveAllListeners();
-            if (awardsButton != null)
-                awardsButton.onClick.RemoveAllListeners();
             if (backButton != null)
                 backButton.onClick.RemoveAllListeners();
             if (unlockAllDaysButton != null)
                 unlockAllDaysButton.onClick.RemoveAllListeners();
 
             ClearDays();
+            _fillTween?.Kill();
+            foreach (var giftNode in giftNodes)
+            {
+                giftNode.KillAnimation();
+            }
 
             base.OnDestroy();
         }
@@ -201,18 +298,28 @@ namespace DailyChallenge
             DayClicked?.Invoke(day);
         }
 
-        private static void SetImageSprite(Image image, Sprite sprite)
+        private static float CalculateFillAmount(int completedDayCount, IReadOnlyList<int> targetDays)
         {
-            if (image == null || sprite == null)
-                return;
+            const float segmentFill = 0.25f;
+            var fillAmount = 0f;
+            var previousTargetDay = 0;
 
-            image.sprite = sprite;
-        }
+            foreach (var targetDay in targetDays)
+            {
+                if (completedDayCount >= targetDay)
+                {
+                    fillAmount += segmentFill;
+                    previousTargetDay = targetDay;
+                    continue;
+                }
 
-        private static void SetImageActive(Image image, bool isActive)
-        {
-            if (image != null)
-                image.gameObject.SetActive(isActive);
+                var daysInSegment = targetDay - previousTargetDay;
+                var completedDaysInSegment = Mathf.Max(0, completedDayCount - previousTargetDay);
+                fillAmount += segmentFill * completedDaysInSegment / daysInSegment;
+                break;
+            }
+
+            return fillAmount;
         }
     }
 }

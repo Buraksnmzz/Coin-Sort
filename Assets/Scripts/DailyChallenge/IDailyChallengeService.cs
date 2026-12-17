@@ -37,11 +37,15 @@ namespace DailyChallenge
         DailyChallengePuzzleData GetPuzzle(DateTime date);
         DailyChallengePuzzleData GetPlayedPuzzle();
         string GetDisplayedMonthText();
+        string GetSelectedDateText();
         IReadOnlyList<string> GetAbbreviatedWeekdayNames();
         AwardState GetDisplayedMonthAwardState();
         int GetCompletedCountInDisplayedMonth();
         int GetActiveCountInDisplayedMonth();
         int GetTotalCountInDisplayedMonth();
+        IReadOnlyList<int> GetDisplayedMonthMilestoneTargetDays();
+        bool IsDisplayedMonthMilestoneClaimed(int targetDay);
+        void ClaimDisplayedMonthMilestone(int targetDay);
         bool CanNavigateToPreviousMonth();
         bool CanNavigateToNextMonth();
         void NavigateToPreviousMonth();

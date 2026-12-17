@@ -13,5 +13,17 @@ namespace DailyChallenge
 
         public DateTime Date => new DateTime(Year, Month, Day);
         public int DayNumber => Day;
+        public DailyChallengeDayState State
+        {
+            get
+            {
+                if (Date < DateTime.Today)
+                    return DailyChallengeDayState.Past;
+                if (Date > DateTime.Today)
+                    return DailyChallengeDayState.Future;
+
+                return DailyChallengeDayState.Today;
+            }
+        }
     }
 }

@@ -14,8 +14,9 @@ namespace DailyChallenge
         [SerializeField] private TextMeshProUGUI dayText;
         [SerializeField] private GameObject selectedRoot;
         [SerializeField] private GameObject completedRoot;
-        [SerializeField] private GameObject inactiveRoot;
-        [SerializeField] private GameObject emptyRoot;
+        [SerializeField] private GameObject pastDayImage;
+        [SerializeField] private GameObject todayImage;
+        [SerializeField] private GameObject futureDayImage;
         [SerializeField] private Color normalTextColor = new Color(0.471f, 0.337f, 0.145f, 1f);
         [SerializeField] private Color selectedTextColor = Color.white;
         [SerializeField] private Color completedTextColor = Color.clear;
@@ -62,8 +63,7 @@ namespace DailyChallenge
                 button.interactable = false;
             SetActive(selectedRoot, false);
             SetActive(completedRoot, false);
-            SetActive(inactiveRoot, false);
-            SetActive(emptyRoot, true);
+            SetDayImages(null);
         }
 
         public void SetDay(DailyChallengeDay day, bool isSelected)
@@ -79,8 +79,7 @@ namespace DailyChallenge
                 button.interactable = day.Active && !day.Completed;
             SetActive(selectedRoot, isSelected);
             SetActive(completedRoot, day.Completed);
-            SetActive(inactiveRoot, !day.Active);
-            SetActive(emptyRoot, false);
+            SetDayImages(day.State);
         }
 
         public void SetDay(DailyChallengeDayModel day)
@@ -102,8 +101,7 @@ namespace DailyChallenge
                 button.interactable = day.Active && !day.Completed;
             SetActive(selectedRoot, day.Selected);
             SetActive(completedRoot, day.Completed);
-            SetActive(inactiveRoot, !day.Active);
-            SetActive(emptyRoot, false);
+            SetDayImages(day.State);
         }
 
         public bool IsDay(int day)
@@ -141,6 +139,13 @@ namespace DailyChallenge
             {
                 target.SetActive(isActive);
             }
+        }
+
+        private void SetDayImages(DailyChallengeDayState? state)
+        {
+            SetActive(pastDayImage, state == DailyChallengeDayState.Past);
+            SetActive(todayImage, state == DailyChallengeDayState.Today);
+            SetActive(futureDayImage, state == DailyChallengeDayState.Future);
         }
 
         private Color GetTextColor(bool active, bool completed, bool selected)

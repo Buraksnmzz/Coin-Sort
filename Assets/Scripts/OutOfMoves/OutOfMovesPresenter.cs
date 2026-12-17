@@ -1,8 +1,13 @@
+using Collectible;
+using GameConfig;
 using General;
 using General.EventDispatcher;
 using Lives;
 using OutOfLives;
+using SavedData;
+using Shop;
 using UI.General;
+using UI.Shop;
 
 namespace OutOfMoves
 {
@@ -11,20 +16,26 @@ namespace OutOfMoves
         private IUIService _uiService;
         private IEventDispatcherService _eventDispatcherService;
         private ILivesService _livesService;
+        private ISavedDataService _savedDataService;
+        private IAdsService _adsService;
 
         protected override void OnInitialize()
         {
             _uiService = ServiceLocator.GetService<IUIService>();
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
             _livesService = ServiceLocator.GetService<ILivesService>();
+            _savedDataService = ServiceLocator.GetService<ISavedDataService>();
+            _adsService = ServiceLocator.GetService<IAdsService>();
             View.CloseButtonClicked += OnCloseButtonClicked;
-            View.ContinueButtonClicked += OnContinueButtonClicked;
+            View.ContinueWithCoinButtonClicked += OnContinueWithCoinButtonClicked;
+            View.ContinueWithVideoButtonClicked += OnContinueWithVideoButtonClicked;
             View.EndGameOfferPurchased += OnEndGameOfferPurchased;
         }
 
         public override void ViewShown()
         {
             View.RefreshOffer();
+            View.SetCoinAmount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }
 
         private void OnEndGameOfferPurchased()
@@ -35,7 +46,8 @@ namespace OutOfMoves
         public override void Cleanup()
         {
             View.CloseButtonClicked -= OnCloseButtonClicked;
-            View.ContinueButtonClicked -= OnContinueButtonClicked;
+            View.ContinueWithCoinButtonClicked -= OnContinueWithCoinButtonClicked;
+            View.ContinueWithVideoButtonClicked -= OnContinueWithVideoButtonClicked;
             View.EndGameOfferPurchased -= OnEndGameOfferPurchased;
             base.Cleanup();
         }
@@ -49,9 +61,29 @@ namespace OutOfMoves
                 _uiService.ShowPopup<LosePresenter>();
         }
 
-        private void OnContinueButtonClicked()
+        private void OnContinueWithCoinButtonClicked()
         {
-            _eventDispatcherService.Dispatch(new ShuffleBoardSignal());
+            var coins = _savedDataService.GetModel<CollectibleModel>();
+            var cost = _savedDataService.GetModel<RemoteConfigModel>().shuffleBoosterCoinCost;
+            if (coins.TotalGolds < cost)
+            {
+                _uiService.ShowPopup<ShopPresenter>();
+                return;
+            }
+
+            coins.TotalGolds -= cost;
+            _savedDataService.SaveData(coins);
+            _eventDispatcherService.Dispatch(new CoinChangedSignal());
+            _eventDispatcherService.Dispatch(new ShuffleBoardSignal(true));
+        }
+
+        private void OnContinueWithVideoButtonClicked()
+        {
+            _adsService.GetReward(success =>
+            {
+                if (success)
+                    _eventDispatcherService.Dispatch(new ShuffleBoardSignal(true));
+            });
         }
     }
 }

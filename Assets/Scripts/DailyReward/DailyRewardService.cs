@@ -6,6 +6,8 @@ namespace DailyReward
 {
     public class DailyRewardService : IDailyRewardService
     {
+        private const int DailyRewardCardCount = 4;
+
         public const int DailyRewardResetIntervalSeconds = 43200;
         public const int OneHourRewardIntervalSeconds = 3600;
 
@@ -13,6 +15,11 @@ namespace DailyReward
         private readonly DailyRewardModel _model;
 
         public int CompletedCardCount => _model.CompletedDailyRewardCardCount;
+        public bool HasCollectibleCard => CompletedCardCount < DailyRewardCardCount;
+        public bool IsRefreshTimerActive => _model.DailyRewardCycleStartUnixSeconds > 0;
+        public long RefreshRemainingSeconds => Math.Max(
+            0,
+            DailyRewardResetIntervalSeconds - (GetCurrentUnixSeconds() - _model.DailyRewardCycleStartUnixSeconds));
         public bool IsOneHourRewardAvailable => GetCurrentUnixSeconds() - _model.LastOneHourRewardCollectionUnixSeconds >= OneHourRewardIntervalSeconds;
         public long OneHourRewardRemainingSeconds => Math.Max(0, OneHourRewardIntervalSeconds - (GetCurrentUnixSeconds() - _model.LastOneHourRewardCollectionUnixSeconds));
 
@@ -25,11 +32,20 @@ namespace DailyReward
 
         public void Refresh()
         {
-            var currentCycleStartUnixSeconds = GetCurrentCycleStartUnixSeconds();
-            if (_model.DailyRewardCycleStartUnixSeconds == currentCycleStartUnixSeconds)
+            if (_model.CompletedDailyRewardCardCount == 0)
+            {
+                if (_model.DailyRewardCycleStartUnixSeconds == 0)
+                    return;
+
+                _model.DailyRewardCycleStartUnixSeconds = 0;
+                _savedDataService.SaveData(_model);
+                return;
+            }
+
+            if (RefreshRemainingSeconds > 0)
                 return;
 
-            _model.DailyRewardCycleStartUnixSeconds = currentCycleStartUnixSeconds;
+            _model.DailyRewardCycleStartUnixSeconds = 0;
             _model.CompletedDailyRewardCardCount = 0;
             _savedDataService.SaveData(_model);
         }
@@ -40,6 +56,9 @@ namespace DailyReward
 
             if (cardIndex != _model.CompletedDailyRewardCardCount)
                 throw new InvalidOperationException($"Daily reward card {cardIndex} cannot be completed before card {_model.CompletedDailyRewardCardCount}.");
+
+            if (cardIndex == 0)
+                _model.DailyRewardCycleStartUnixSeconds = GetCurrentUnixSeconds();
 
             _model.CompletedDailyRewardCardCount++;
             _savedDataService.SaveData(_model);
@@ -52,13 +71,6 @@ namespace DailyReward
 
             _model.LastOneHourRewardCollectionUnixSeconds = GetCurrentUnixSeconds();
             _savedDataService.SaveData(_model);
-        }
-
-        private static long GetCurrentCycleStartUnixSeconds()
-        {
-            var now = DateTime.Now;
-            var cycleStart = new DateTime(now.Year, now.Month, now.Day, now.Hour < 12 ? 0 : 12, 0, 0, DateTimeKind.Local);
-            return new DateTimeOffset(cycleStart).ToUnixTimeSeconds();
         }
 
         private static long GetCurrentUnixSeconds()

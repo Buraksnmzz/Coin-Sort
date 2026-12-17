@@ -21,6 +21,7 @@ namespace Booster
                 BoosterType.Shuffle => _boosterModel.ShuffleAmount,
                 BoosterType.Hammer => _boosterModel.HammerAmount,
                 BoosterType.Hand => _boosterModel.HandAmount,
+                BoosterType.Swap => _boosterModel.SwapAmount,
                 _ => 0
             };
         }
@@ -37,6 +38,9 @@ namespace Booster
                     break;
                 case BoosterType.Hand:
                     _boosterModel.HandAmount += amount;
+                    break;
+                case BoosterType.Swap:
+                    _boosterModel.SwapAmount += amount;
                     break;
                 default:
                     throw new System.ArgumentOutOfRangeException(nameof(boosterType), boosterType, null);
@@ -64,6 +68,9 @@ namespace Booster
                     break;
                 case BoosterType.Hand:
                     _boosterModel.HandAmount--;
+                    break;
+                case BoosterType.Swap:
+                    _boosterModel.SwapAmount--;
                     break;
             }
 
