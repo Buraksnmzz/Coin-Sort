@@ -136,10 +136,12 @@ namespace Gameplay
 
         public Tween MoveTo(Vector3 position, float duration)
         {
-            return transform.DOJump(position, 7, 1, duration).SetEase(Ease.Linear).OnComplete(()=>
-            {
-                transform.DOScale(0.9f, 0.06f).OnComplete(()=>transform.DOScale(1f, 0.06f));
-            });
+            var originalScale = transform.localScale;
+
+            return DOTween.Sequence()
+                .Append(transform.DOJump(position, 7, 1, duration).SetEase(Ease.Linear))
+                .Append(transform.DOScale(originalScale * LandingScaleMultiplier, LandingScaleDownDuration))
+                .Append(transform.DOScale(originalScale, LandingScaleRestoreDuration));
         }
 
         public Tween MoveStraightTo(Vector3 position, float duration)

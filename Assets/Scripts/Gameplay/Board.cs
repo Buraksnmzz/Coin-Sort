@@ -30,8 +30,20 @@ namespace Gameplay
         private const float MergePunchDuration = 0.15f;
         private const float MergeScaleDownDuration = 0.1f;
         private const float MergeScaleUpDuration = 0.2f;
+        private const float MergedCoinLiftDistance = 24f;
+        private const float MergedCoinLiftDuration = 0.18f;
+        private const float MergedCoinSquashDuration = 0.14f;
+        private const float MergedCoinReturnDuration = 0.2f;
+        private const float MergedCoinLandingPunchScale = 0.16f;
+        private const float MergedCoinLandingPunchDuration = 0.16f;
+        private const float HighestTierRevealScale = 2.5f;
+        private const float HighestTierRevealScaleUpDuration = 0.3f;
+        private const float HighestTierRevealHoldDuration = 0.6f;
+        private const float HighestTierRevealScaleDownDuration = 0.2f;
+        private const float HighestTierRevealVerticalOffset = 60f;
         private const float SwapMoveDuration = 0.35f;
         private static readonly Vector3 MergePunchScale = new Vector3(0.2f, 0.2f, 0f);
+        private static readonly Vector3 MergedCoinSquashScale = new Vector3(1.14f, 0.88f, 1f);
 
         private enum AutoPlayDealMode
         {
@@ -87,6 +99,8 @@ namespace Gameplay
         private Sequence _selectionAnimation;
         private Sequence _dealAnimation;
         private Sequence _rewardedSpawnAnimation;
+        private Sequence _highestTierRevealAnimation;
+        private CoinBase _highestTierRevealCoin;
         private bool _isBoardAnimating;
         private bool _hasPendingCoinOperations;
         private bool _shouldSpawnRewardedPack;
@@ -224,6 +238,7 @@ namespace Gameplay
             CancelDealAnimation();
             CancelRewardedSpawnAnimation();
             CancelSlotAnimations();
+            CancelHighestTierRevealAnimation();
             if (_rentalCoroutine != null)
             {
                 StopCoroutine(_rentalCoroutine);
@@ -302,6 +317,7 @@ namespace Gameplay
         {
             CancelDealAnimation();
             CancelSlotAnimations();
+            CancelHighestTierRevealAnimation();
             StopAutoPlay();
 
             foreach (var slot in slots)
@@ -371,7 +387,9 @@ namespace Gameplay
             }
 
             if (slot != _rewardedSlot &&
-                (slot.CoinCount >= slotCapacity || (!CanTransferTo(slot) && _boosterMode != BoosterMode.Hand)))
+                (slot.CoinCount >= slotCapacity ||
+                 HasUntransformedRainbowOnTop(slot) ||
+                 (!CanTransferTo(slot) && _boosterMode != BoosterMode.Hand)))
             {
                 return;
             }
@@ -618,6 +636,11 @@ namespace Gameplay
 
         private bool CanTransferTo(Slot targetSlot)
         {
+            if (HasUntransformedRainbowOnTop(targetSlot))
+            {
+                return false;
+            }
+
             if (_selectedCoins[0].Type == CoinType.Sticky)
             {
                 return targetSlot.CoinCount + _selectedCoins.Count <= slotCapacity &&
@@ -629,6 +652,12 @@ namespace Gameplay
                    (_selectedCoins[0].Type == CoinType.Rainbow ||
                    targetSlot.CoinCount == 0 ||
                    targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier == _selectedCoins[0].Tier);
+        }
+
+        private static bool HasUntransformedRainbowOnTop(Slot slot)
+        {
+            return slot.CoinCount > 0 &&
+                   slot.GetCoin(slot.CoinCount - 1).Type == CoinType.Rainbow;
         }
 
         private List<AutoPlayMove> GetAvailableAutoPlayMoves()
@@ -652,7 +681,8 @@ namespace Gameplay
                 foreach (var targetSlot in slots)
                 {
                     if (sourceSlot == targetSlot || !targetSlot.IsUnlocked ||
-                        (targetSlot.CoinCount >= slotCapacity && targetSlot != _rewardedSlot))
+                        ((targetSlot.CoinCount >= slotCapacity || HasUntransformedRainbowOnTop(targetSlot)) &&
+                         targetSlot != _rewardedSlot))
                     {
                         continue;
                     }
@@ -982,7 +1012,8 @@ namespace Gameplay
 
             var mergedTier = targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier;
             var upgradedTier = mergedTier + 1;
-            var upgradedCoinCount = upgradedTier > GetHighestTier() ? 1 : 2;
+            var createsNewHighestTier = upgradedTier > GetHighestTier();
+            var upgradedCoinCount = createsNewHighestTier ? 1 : 2;
             var coins = new List<CoinBase>(targetSlot.CoinCount);
             var coinStates = new List<CoinState>(targetSlot.CoinCount);
 
@@ -995,7 +1026,15 @@ namespace Gameplay
                     coin.ObstacleGroupId, coin.IcedCountdown));
             }
 
+            var mergingCoin = coins[coins.Count - 1];
             var targetPosition = coins[0].transform.localPosition;
+            var targetWorldPosition = coins[0].transform.position;
+            var liftedWorldPosition = targetSlot.GetNextCoinParent()
+                .TransformPoint(targetPosition + Vector3.up * MergedCoinLiftDistance);
+            mergingCoin.transform.SetParent(selectedCoinParent, true);
+            var mergingCoinSquashScale = Vector3.Scale(
+                mergingCoin.transform.localScale,
+                MergedCoinSquashScale);
             var sequence = DOTween.Sequence();
             _slotAnimations.Add(targetSlot, sequence);
             _mergingCoinStates.Add(targetSlot, coinStates);
@@ -1008,9 +1047,23 @@ namespace Gameplay
                 var punchStartTime = coinIndex * MergePunchDelay;
                 var moveStartTime = moveStartOffset + coinIndex * MergeMoveDelay;
                 var punchScale = Vector3.Scale(coin.transform.localScale, MergePunchScale);
+                sequence.Insert(punchStartTime, coin.transform.DOPunchScale(punchScale, MergePunchDuration, 1));
+
+                if (coin == mergingCoin)
+                {
+                    sequence.Insert(moveStartTime, coin.transform.DOMove(targetWorldPosition, MergeMoveDuration)
+                        .SetEase(Ease.InBack));
+                    sequence.Insert(moveStartTime + MergeMoveDuration,
+                        coin.transform.DOMove(liftedWorldPosition, MergedCoinLiftDuration)
+                            .SetEase(Ease.OutCubic));
+                    sequence.Insert(moveStartTime + MergeMoveDuration + MergedCoinLiftDuration,
+                        coin.transform.DOScale(mergingCoinSquashScale, MergedCoinSquashDuration)
+                            .SetEase(Ease.OutCubic));
+                    continue;
+                }
+
                 sequence.Insert(moveStartTime, coin.transform.DOLocalMove(targetPosition, MergeMoveDuration)
                     .SetEase(Ease.InBack));
-                sequence.Insert(punchStartTime, coin.transform.DOPunchScale(punchScale, MergePunchDuration, 1));
                 sequence.Insert(moveStartTime + MergeMoveDuration,
                     coin.transform.DOScale(Vector3.zero, MergeScaleDownDuration).SetEase(Ease.InSine)
                         .OnComplete(() =>
@@ -1021,14 +1074,29 @@ namespace Gameplay
             }
 
             sequence.OnComplete(() =>
-                CreateMergedCoins(targetSlot, upgradedTier, upgradedCoinCount, onComplete));
+            {
+                mergingCoin.gameObject.SetActive(false);
+                mergingCoin.transform.SetParent(null, false);
+                Destroy(mergingCoin.gameObject);
+                CreateMergedCoins(
+                    targetSlot,
+                    upgradedTier,
+                    upgradedCoinCount,
+                    liftedWorldPosition,
+                    createsNewHighestTier,
+                    onComplete);
+            });
         }
 
         private void CreateMergedCoins(Slot targetSlot, int upgradedTier, int upgradedCoinCount,
+            Vector3 spawnPosition,
+            bool createsNewHighestTier,
             System.Action<List<int>> onComplete)
         {
             var upgradedCoins = new List<CoinBase>(upgradedCoinCount);
+            var targetPositions = new List<Vector3>(upgradedCoinCount);
             var originalScales = new List<Vector3>(upgradedCoinCount);
+            var siblingIndices = new List<int>(upgradedCoinCount);
             var upgradedTiers = new List<int>(upgradedCoinCount);
 
             for (var coinIndex = 0; coinIndex < upgradedCoinCount; coinIndex++)
@@ -1036,33 +1104,131 @@ namespace Gameplay
                 var coin = targetSlot.CreateCoin(coinPrefab);
                 coin.Initialize(new CoinState(upgradedTier, CoinType.Standard), coinSpriteConfig);
                 upgradedCoins.Add(coin);
-                originalScales.Add(coin.transform.localScale);
                 upgradedTiers.Add(upgradedTier);
             }
 
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
-            XpFlightStarted?.Invoke();
-            xpFlyAnimator.Play(
-                upgradedCoins[0].transform.position,
-                () => FirstXpIconReachedTarget?.Invoke());
+
+            for (var coinIndex = 0; coinIndex < upgradedCoins.Count; coinIndex++)
+            {
+                var coin = upgradedCoins[coinIndex];
+                targetPositions.Add(coin.transform.position);
+                siblingIndices.Add(coin.transform.GetSiblingIndex());
+                coin.SetIgnoredByLayout(true);
+                coin.transform.SetParent(selectedCoinParent, true);
+                originalScales.Add(coin.transform.localScale);
+                coin.transform.position = spawnPosition;
+                coin.transform.localScale = Vector3.zero;
+            }
+
+            if (createsNewHighestTier)
+            {
+                PlayHighestTierReveal(upgradedCoins[0], upgradedTier);
+            }
+
             _mergingCoinStates.Remove(targetSlot);
             var sequence = DOTween.Sequence();
             _slotAnimations[targetSlot] = sequence;
 
             for (var coinIndex = 0; coinIndex < upgradedCoins.Count; coinIndex++)
             {
-                var coin = upgradedCoins[coinIndex];
-                coin.transform.localScale = Vector3.zero;
-                sequence.Join(coin.transform.DOScale(originalScales[coinIndex], MergeScaleUpDuration)
-                    .SetEase(Ease.OutBack, 3));
+                AddMergedCoinAnimation(
+                    sequence,
+                    upgradedCoins[coinIndex],
+                    targetPositions[coinIndex],
+                    originalScales[coinIndex]);
             }
 
             sequence.OnComplete(() =>
             {
+                for (var coinIndex = 0; coinIndex < upgradedCoins.Count; coinIndex++)
+                {
+                    var coin = upgradedCoins[coinIndex];
+                    coin.transform.SetParent(targetSlot.GetNextCoinParent(), true);
+                    coin.transform.SetSiblingIndex(siblingIndices[coinIndex]);
+                    coin.SetIgnoredByLayout(false);
+                }
+
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
                 _slotAnimations.Remove(targetSlot);
                 ReduceIcedCountdowns();
+                XpFlightStarted?.Invoke();
+                xpFlyAnimator.Play(
+                    upgradedCoins[0].transform.position,
+                    () => FirstXpIconReachedTarget?.Invoke());
                 onComplete(upgradedTiers);
             });
+        }
+
+        private static void AddMergedCoinAnimation(
+            Sequence sequence,
+            CoinBase coin,
+            Vector3 targetPosition,
+            Vector3 originalScale)
+        {
+            var coinTransform = coin.transform;
+            var landingPunchScale = new Vector3(
+                originalScale.x * MergedCoinLandingPunchScale,
+                0f,
+                0f);
+
+            sequence.Insert(0f,
+                coinTransform.DOScale(originalScale, MergeScaleUpDuration).SetEase(Ease.OutBack, 3));
+
+            sequence.Insert(MergeScaleUpDuration,
+                coinTransform.DOMove(targetPosition, MergedCoinReturnDuration).SetEase(Ease.InCubic));
+
+            var landingStartTime = MergeScaleUpDuration + MergedCoinReturnDuration;
+            sequence.Insert(landingStartTime,
+                coinTransform.DOPunchScale(
+                    landingPunchScale,
+                    MergedCoinLandingPunchDuration,
+                    1,
+                    0.5f));
+        }
+
+        private void PlayHighestTierReveal(CoinBase sourceCoin, int tier)
+        {
+            CancelHighestTierRevealAnimation();
+            var sourceCoinRect = (RectTransform)sourceCoin.transform;
+            var revealCoin = Instantiate(sourceCoin, selectedCoinParent);
+            revealCoin.Initialize(new CoinState(tier, CoinType.Standard), coinSpriteConfig);
+            revealCoin.SetIgnoredByLayout(true);
+            var revealCoinRect = (RectTransform)revealCoin.transform;
+            revealCoinRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, sourceCoinRect.rect.width);
+            revealCoinRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, sourceCoinRect.rect.height);
+            var overlayRect = (RectTransform)selectedCoinParent;
+            revealCoin.transform.position = overlayRect.TransformPoint(
+                overlayRect.rect.center + Vector2.up * HighestTierRevealVerticalOffset);
+            revealCoin.transform.SetAsLastSibling();
+            revealCoin.transform.localScale = Vector3.zero;
+            _highestTierRevealCoin = revealCoin;
+            _highestTierRevealAnimation = DOTween.Sequence()
+                .Append(revealCoin.transform
+                    .DOScale(Vector3.one * HighestTierRevealScale, HighestTierRevealScaleUpDuration)
+                    .SetEase(Ease.OutBack))
+                .AppendInterval(HighestTierRevealHoldDuration)
+                .Append(revealCoin.transform
+                    .DOScale(Vector3.zero, HighestTierRevealScaleDownDuration)
+                    .SetEase(Ease.InBack))
+                .OnComplete(() =>
+                {
+                    Destroy(revealCoin.gameObject);
+                    _highestTierRevealCoin = null;
+                    _highestTierRevealAnimation = null;
+                });
+        }
+
+        private void CancelHighestTierRevealAnimation()
+        {
+            _highestTierRevealAnimation?.Kill();
+            _highestTierRevealAnimation = null;
+
+            if (_highestTierRevealCoin != null)
+            {
+                Destroy(_highestTierRevealCoin.gameObject);
+                _highestTierRevealCoin = null;
+            }
         }
 
         private void CompleteReturnAnimation(Slot slot)
@@ -2478,7 +2644,8 @@ namespace Gameplay
                 foreach (var targetSlot in slots)
                 {
                     if (sourceSlot == targetSlot || !targetSlot.IsUnlocked ||
-                        (targetSlot.CoinCount >= slotCapacity && targetSlot != _rewardedSlot))
+                        ((targetSlot.CoinCount >= slotCapacity || HasUntransformedRainbowOnTop(targetSlot)) &&
+                         targetSlot != _rewardedSlot))
                     {
                         continue;
                     }

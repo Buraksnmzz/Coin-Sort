@@ -763,7 +763,9 @@ namespace Gameplay
                     var source = _slots[sourceIndex];
                     var target = _slots[targetIndex];
 
-                    if (source.Count == 0 || target.Count >= _slotCapacity)
+                    if (source.Count == 0 ||
+                        target.Count >= _slotCapacity ||
+                        target.Count > 0 && target[target.Count - 1].Type == CoinType.Rainbow)
                     {
                         return false;
                     }
