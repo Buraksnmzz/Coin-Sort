@@ -1,3 +1,4 @@
+using System;
 using Collectible;
 using GameConfig;
 using General;
@@ -13,6 +14,7 @@ namespace Tournament
         private ISavedDataService _savedDataService;
         private IUIService _uiService;
         private IEventDispatcherService _eventDispatcherService;
+        private ITournamentService _tournamentService;
         private int _coinPrize;
         private bool _isClaiming;
 
@@ -21,18 +23,25 @@ namespace Tournament
             _savedDataService = ServiceLocator.GetService<ISavedDataService>();
             _uiService = ServiceLocator.GetService<IUIService>();
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
+            _tournamentService = ServiceLocator.GetService<ITournamentService>();
             View.OkClicked += OnOkClicked;
         }
 
         public override void ViewShown()
         {
             var remoteConfigModel = _savedDataService.GetModel<RemoteConfigModel>();
-            var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
-            _coinPrize = remoteConfigModel.tournamentWinCoinPrize;
+            var winningPlayerCount = _tournamentService.WinningPlayerCount;
+            _coinPrize = RoundUpToNearestTen(
+                remoteConfigModel.tournamentWinCoinPrize / (double)winningPlayerCount);
             _isClaiming = false;
-            View.SetCoinCount(collectibleModel.TotalGolds);
             View.SetPrizeCount(_coinPrize);
+            View.SetSharingWinnerCount(winningPlayerCount);
             View.SetButtonInteractable(true);
+        }
+
+        private static int RoundUpToNearestTen(double value)
+        {
+            return (int)(Math.Ceiling(value / 10) * 10);
         }
 
         public override void Cleanup()
@@ -43,26 +52,20 @@ namespace Tournament
 
         private void OnOkClicked()
         {
-            if (_isClaiming)
-            {
-                return;
-            }
-
-            _isClaiming = true;
-            View.SetButtonInteractable(false);
-
             var collectibleModel = _savedDataService.GetModel<CollectibleModel>();
             collectibleModel.TotalGolds += _coinPrize;
             _savedDataService.SaveData(collectibleModel);
             _eventDispatcherService.Dispatch(new CoinChangedSignal());
-            View.PlayCoinAnimation(collectibleModel.TotalGolds, OnCoinFlyCompleted);
+            _uiService.HidePopup<TournamentWinPresenter>();
+            _uiService.HidePopup<TournamentPresenter>();
+            _eventDispatcherService.Dispatch(new TournamentProgressContinuedSignal());
         }
 
         private void OnCoinFlyCompleted()
         {
             _uiService.HidePopup<TournamentWinPresenter>();
             _uiService.HidePopup<TournamentPresenter>();
-            _eventDispatcherService.Dispatch(new TournamentProgressContinuedSignal());
+            
         }
     }
 }

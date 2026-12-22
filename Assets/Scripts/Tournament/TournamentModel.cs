@@ -12,5 +12,7 @@ namespace Tournament
         public long EndUtcTicks;
         public long NextAvailableUtcTicks;
         public bool InfoShown;
+        public int WinningPlayerCount;
+        public int OpponentOrderSeed;
     }
 }

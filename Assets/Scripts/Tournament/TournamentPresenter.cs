@@ -1,5 +1,6 @@
 using System;
 using DG.Tweening;
+using GameConfig;
 using General;
 using General.EventDispatcher;
 using OutOfMoves;
@@ -37,6 +38,7 @@ namespace Tournament
         {
             _isWinViewShown = false;
             View.SetData(Data);
+            View.SetGiftAmount(_savedDataService.GetModel<RemoteConfigModel>().tournamentWinCoinPrize);
         }
 
         public override void ViewShown()

@@ -11,6 +11,9 @@ namespace Tournament
 
         private const int MinimumEliminatedPlayerCount = 15;
         private const int MaximumEliminatedPlayerCount = 30;
+        private const int MinimumWinningPlayerCount = 1;
+        private const int MaximumWinningPlayerCount = 10;
+        private const int MinimumOpponentOrderSeed = 1;
         private static readonly TimeSpan TournamentDuration = TimeSpan.FromHours(24);
         private static readonly TimeSpan TournamentCooldown = TimeSpan.FromMinutes(30);
 
@@ -29,6 +32,7 @@ namespace Tournament
         public bool IsAvailable => !_model.IsActive && DateTime.UtcNow.Ticks >= _model.NextAvailableUtcTicks;
         public int CurrentStep => _model.CurrentStep;
         public int CurrentPlayerCount => _model.CurrentPlayerCount;
+        public int WinningPlayerCount => _model.WinningPlayerCount;
         public TimeSpan ActiveRemainingTime => GetRemainingTime(_model.EndUtcTicks);
         public TimeSpan NextTournamentRemainingTime => GetRemainingTime(_model.NextAvailableUtcTicks);
 
@@ -55,6 +59,8 @@ namespace Tournament
             _model.CurrentPlayerCount = StartingPlayerCount;
             _model.EndUtcTicks = now.Add(TournamentDuration).Ticks;
             _model.NextAvailableUtcTicks = 0;
+            _model.WinningPlayerCount = 0;
+            _model.OpponentOrderSeed = _random.Next(MinimumOpponentOrderSeed, int.MaxValue);
             _savedDataService.SaveData(_model);
         }
 
@@ -67,12 +73,13 @@ namespace Tournament
             var currentStep = previousStep + 1;
             var isWin = currentStep == FinalStep;
             var playerCount = isWin
-                ? 1
+                ? _random.Next(MinimumWinningPlayerCount, MaximumWinningPlayerCount + 1)
                 : Math.Max(2, _model.CurrentPlayerCount -
                               _random.Next(MinimumEliminatedPlayerCount, MaximumEliminatedPlayerCount + 1));
 
             _model.CurrentStep = currentStep;
             _model.CurrentPlayerCount = playerCount;
+            _model.WinningPlayerCount = isWin ? playerCount : 0;
 
             if (isWin)
             {
@@ -88,7 +95,8 @@ namespace Tournament
                 TournamentContinuation.CompleteLevel,
                 previousStep,
                 currentStep,
-                playerCount);
+                playerCount,
+                _model.OpponentOrderSeed);
         }
 
         public TournamentViewData FailTournament()
@@ -109,7 +117,8 @@ namespace Tournament
                 TournamentContinuation.ShowRestart,
                 previousStep,
                 currentStep,
-                playerCount);
+                playerCount,
+                _model.OpponentOrderSeed);
         }
 
         public TournamentViewData CreateOverviewData()
@@ -120,7 +129,8 @@ namespace Tournament
                 TournamentContinuation.None,
                 _model.CurrentStep,
                 _model.CurrentStep,
-                _model.CurrentPlayerCount);
+                _model.CurrentPlayerCount,
+                _model.OpponentOrderSeed);
         }
 
         private void FinishTournament(DateTime cooldownStartUtc)

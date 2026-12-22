@@ -113,9 +113,9 @@ namespace Gameplay
                 }
 
                 slots.Add(new SlotState(
-                    generatedSlotState.UnlockCoinCost,
+                    savedSlot.HasSavedState ? savedSlot.UnlockCoinCost : generatedSlotState.UnlockCoinCost,
                     generatedSlotState.AutomaticUnlockLevel,
-                    generatedSlotState.Type,
+                    savedSlot.HasSavedState ? savedSlot.Type : generatedSlotState.Type,
                     coins));
             }
 
@@ -136,7 +136,12 @@ namespace Gameplay
 
             foreach (var slotState in boardState.Slots)
             {
-                var slotSnapshot = new SlotSnapshot();
+                var slotSnapshot = new SlotSnapshot
+                {
+                    HasSavedState = true,
+                    Type = slotState.Type,
+                    UnlockCoinCost = slotState.UnlockCoinCost
+                };
 
                 foreach (var coinState in slotState.Coins)
                 {

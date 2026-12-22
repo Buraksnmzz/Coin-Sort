@@ -7,6 +7,7 @@ using DailyReward;
 using GameConfig;
 using General;
 using General.EventDispatcher;
+using IAP;
 using Lives;
 using LevelComplete;
 using Obstacle;
@@ -16,6 +17,7 @@ using SavedData;
 using Shop;
 using UI.General;
 using UI.RateUs;
+using UI.Settings;
 using UI.Shop;
 using Tournament;
 using UnityEngine;
@@ -36,6 +38,7 @@ namespace Gameplay
         private IDailyRewardService _dailyRewardService;
         private IBoosterService _boosterService;
         private IAdsService _adsService;
+        private IIAPService _iapService;
         private int _currentBoardIndex;
         private BoardState _levelStartSnapshot;
         private Slot _rentSlot;
@@ -59,6 +62,7 @@ namespace Gameplay
         private bool _tournamentStartCheckedThisSession;
         private long _lastTournamentRefreshSecond = -1;
         private long _lastDailyRewardRefreshSecond = -1;
+        private long _lastWelcomeOfferRefreshSecond = -1;
         private bool _isTutorialActive;
 
         protected override void OnInitialize()
@@ -73,6 +77,7 @@ namespace Gameplay
             _dailyRewardService = ServiceLocator.GetService<IDailyRewardService>();
             _boosterService = ServiceLocator.GetService<IBoosterService>();
             _adsService = ServiceLocator.GetService<IAdsService>();
+            _iapService = ServiceLocator.GetService<IIAPService>();
             _tournamentService = ServiceLocator.GetService<ITournamentService>();
             _dailyChallengeService = ServiceLocator.GetService<IDailyChallengeService>();
             _offerDisplayService = new OfferDisplayService();
@@ -86,10 +91,12 @@ namespace Gameplay
             View.AutoPlayButtonClicked += OnAutoPlayButtonClicked;
             View.StopAutoPlayButtonClicked += OnStopAutoPlayButtonClicked;
             View.DailyRewardButtonClicked += OnDailyRewardButtonClicked;
+            View.WelcomeOfferButtonClicked += OnWelcomeOfferButtonClicked;
             View.LivesButtonClicked += OnLivesButtonClicked;
             View.GoldButtonClicked += OnGoldButtonClicked;
             View.LivesRefreshRequested += RefreshLives;
             View.DailyRewardRefreshRequested += RefreshDailyRewardNotification;
+            View.WelcomeOfferRefreshRequested += RefreshWelcomeOffer;
             View.ProgressiveOfferRefreshRequested += RefreshProgressiveOffer;
             View.ProgressiveOfferClicked += OnProgressiveOfferClicked;
             View.InitialOutOfMovesDelayElapsed += OnInitialOutOfMovesDelayElapsed;
@@ -123,6 +130,7 @@ namespace Gameplay
                 _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel));
             RefreshLives();
             RefreshDailyRewardNotification();
+            RefreshWelcomeOffer();
             RefreshGold();
             RefreshProgressiveOffer();
             RefreshTournament();
@@ -136,6 +144,11 @@ namespace Gameplay
         private void OnShopButtonClicked()
         {
             _uiService.ShowPopup<ShopPresenter>();
+        }
+
+        private void OnWelcomeOfferButtonClicked()
+        {
+            _uiService.ShowPopup<WelcomeOfferPresenter>();
         }
 
         private void OnDailyChallengeButtonClicked()
@@ -157,6 +170,8 @@ namespace Gameplay
         {
             _lastDailyRewardRefreshSecond = -1;
             RefreshDailyRewardNotification();
+            _lastWelcomeOfferRefreshSecond = -1;
+            RefreshWelcomeOffer();
 
             if (_dailyChallengeService.HasActiveDailyChallengeGame)
             {
@@ -231,10 +246,12 @@ namespace Gameplay
             View.PreviousBoardButtonClicked -= OnPreviousBoardButtonClicked;
             View.AutoPlayButtonClicked -= OnAutoPlayButtonClicked;
             View.StopAutoPlayButtonClicked -= OnStopAutoPlayButtonClicked;
+            View.WelcomeOfferButtonClicked -= OnWelcomeOfferButtonClicked;
             View.LivesButtonClicked -= OnLivesButtonClicked;
             View.GoldButtonClicked -= OnGoldButtonClicked;
             View.LivesRefreshRequested -= RefreshLives;
             View.DailyRewardRefreshRequested -= RefreshDailyRewardNotification;
+            View.WelcomeOfferRefreshRequested -= RefreshWelcomeOffer;
             View.ProgressiveOfferRefreshRequested -= RefreshProgressiveOffer;
             View.ProgressiveOfferClicked -= OnProgressiveOfferClicked;
             View.InitialOutOfMovesDelayElapsed -= OnInitialOutOfMovesDelayElapsed;
@@ -604,6 +621,20 @@ namespace Gameplay
                 _dailyRewardService.IsOneHourRewardAvailable ||
                 _dailyRewardService.HasCollectibleCard;
             View.SetCoinNotifyActive(hasCollectibleReward);
+        }
+
+        private void RefreshWelcomeOffer()
+        {
+            var currentSecond = DateTime.Now.Ticks / TimeSpan.TicksPerSecond;
+            if (currentSecond == _lastWelcomeOfferRefreshSecond)
+                return;
+
+            _lastWelcomeOfferRefreshSecond = currentSecond;
+            var settings = _savedDataService.GetModel<SettingsModel>();
+            var isActive = _iapService.IsInitialized &&
+                           !settings.WelcomeOfferPurchased &&
+                           !_iapService.IsPurchased(ProductIds.WelcomeOffer);
+            View.SetWelcomeOfferActive(isActive);
         }
 
         private void UpdateLevel()

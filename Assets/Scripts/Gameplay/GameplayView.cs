@@ -23,6 +23,7 @@ namespace Gameplay
         [SerializeField] private Image fanIconImage;
         [SerializeField] private Button nextBoardButton;
         [SerializeField] private Button dailyRewardButton;
+        [SerializeField] private Button offerButton;
         [SerializeField] private Button previousBoardButton;
         [SerializeField] private Button dealButton;
         [SerializeField] private Vector2 dealButtonReferenceBoardSize = new Vector2(720f, 1054f);
@@ -100,6 +101,7 @@ namespace Gameplay
         public event Action AutoPlayButtonClicked;
         public event Action StopAutoPlayButtonClicked;
         public event Action DailyRewardButtonClicked;
+        public event Action WelcomeOfferButtonClicked;
         public event Action LivesButtonClicked;
         public event Action GoldButtonClicked;
         public event Action LivesRefreshRequested;
@@ -115,6 +117,7 @@ namespace Gameplay
         public event Action DailyChallengeButtonClicked;
         public event Action DailyChallengeBackButtonClicked;
         public event Action ProgressiveOfferRefreshRequested;
+        public event Action WelcomeOfferRefreshRequested;
         public event Action LevelProgressFillCompleted;
         public event Action TournamentButtonClicked;
         public event Action TournamentRefreshRequested;
@@ -239,6 +242,7 @@ namespace Gameplay
             handBoosterButton.Clicked += OnBoosterButtonClicked;
             swapBoosterButton.Clicked += OnBoosterButtonClicked;
             dailyRewardButton.onClick.AddListener(OnDailyRewardButtonClicked);
+            offerButton.onClick.AddListener(() => WelcomeOfferButtonClicked?.Invoke());
             livesButton.onClick.AddListener(OnLivesButtonClicked);
             goldButton.onClick.AddListener(OnGoldButtonClicked);
             progressiveOfferButton.onClick.AddListener(() => ProgressiveOfferClicked?.Invoke());
@@ -258,6 +262,7 @@ namespace Gameplay
 
             LivesRefreshRequested?.Invoke();
             DailyRewardRefreshRequested?.Invoke();
+            WelcomeOfferRefreshRequested?.Invoke();
             ProgressiveOfferRefreshRequested?.Invoke();
             TournamentRefreshRequested?.Invoke();
         }
@@ -268,6 +273,11 @@ namespace Gameplay
             if (isAvailable)
                 progressiveOfferRemainingText.SetText(
                     $"{(int)remaining.TotalHours:00}:{remaining.Minutes:00}:{remaining.Seconds:00}");
+        }
+
+        public void SetWelcomeOfferActive(bool isActive)
+        {
+            offerButton.gameObject.SetActive(isActive);
         }
 
         public void SetTournament(

@@ -41,6 +41,9 @@ namespace Gameplay
     [Serializable]
     public class SlotSnapshot
     {
+        public bool HasSavedState;
+        public SlotType Type;
+        public int UnlockCoinCost;
         public List<CoinSnapshot> Coins = new List<CoinSnapshot>();
     }
 

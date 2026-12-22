@@ -9,6 +9,7 @@ namespace Tournament
         bool IsAvailable { get; }
         int CurrentStep { get; }
         int CurrentPlayerCount { get; }
+        int WinningPlayerCount { get; }
         TimeSpan ActiveRemainingTime { get; }
         TimeSpan NextTournamentRemainingTime { get; }
         void Refresh();

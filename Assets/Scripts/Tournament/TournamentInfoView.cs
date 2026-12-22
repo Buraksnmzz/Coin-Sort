@@ -9,7 +9,7 @@ namespace Tournament
     public class TournamentInfoView : BaseView
     {
         private const float ScaleDuration = 0.5f;
-        private const float ScaleStartInterval = 0.4f;
+        private const float ScaleStartInterval = 0.6f;
 
         [SerializeField] private List<Transform> scaleObjects = new();
         [SerializeField] private Button tapToContinueButton;
@@ -48,7 +48,7 @@ namespace Tournament
             for (var i = 0; i < scaleObjects.Count; i++)
             {
                 _scaleSequence.Insert(i * ScaleStartInterval,
-                    scaleObjects[i].DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack));
+                    scaleObjects[i].DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack, 1f));
             }
         }
 

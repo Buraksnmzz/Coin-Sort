@@ -928,7 +928,7 @@ GameObject:
   - component: {fileID: 8016898229732299142}
   - component: {fileID: 4084703143378946321}
   m_Layer: 5
-  m_Name: GiftButton
+  m_Name: OfferButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2918,7 +2918,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3379887828876133483
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6816,7 +6816,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &8898712950531975028
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10563,6 +10563,7 @@ MonoBehaviour:
   fanIconImage: {fileID: 4225730783401568181}
   nextBoardButton: {fileID: 966759721973202829}
   dailyRewardButton: {fileID: 927380271641644153}
+  offerButton: {fileID: 4084703143378946321}
   previousBoardButton: {fileID: 4137070403906663600}
   dealButton: {fileID: 5413874916789387640}
   dealButtonReferenceBoardSize: {x: 720, y: 1054}
@@ -10624,14 +10625,12 @@ MonoBehaviour:
   boardGridLayoutGroup: {fileID: 5456331293022769345}
   boardImage: {fileID: 23858017301319961}
   gameplayVerticalLayoutGroup: {fileID: 2044238660462252387}
-  topbar1: {fileID: 4115230400508993571}
-  bottomBar: {fileID: 3398895507517510332}
   tutorialHandOffset: {x: 0, y: 0, z: 0}
   infiniteLivesImage: {fileID: 2952472833545863703}
   dcIndicatorText: {fileID: 5710307256336034923}
   dealText: {fileID: 4038616239176287964}
   coinNotifyImage: {fileID: 7482598598976171664}
-  tutorialBarAnimationDuration: 0.5
+  tutorialMergeMaskAlpha: 0.2
 --- !u!1001 &6747183076371042026
 PrefabInstance:
   m_ObjectHideFlags: 0

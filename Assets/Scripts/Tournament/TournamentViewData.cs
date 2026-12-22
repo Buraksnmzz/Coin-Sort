@@ -22,13 +22,15 @@ namespace Tournament
             TournamentContinuation continuation,
             int previousStep,
             int currentStep,
-            int currentPlayerCount)
+            int currentPlayerCount,
+            int opponentOrderSeed)
         {
             Mode = mode;
             Continuation = continuation;
             PreviousStep = previousStep;
             CurrentStep = currentStep;
             CurrentPlayerCount = currentPlayerCount;
+            OpponentOrderSeed = opponentOrderSeed;
         }
 
         public TournamentViewMode Mode { get; }
@@ -36,6 +38,7 @@ namespace Tournament
         public int PreviousStep { get; }
         public int CurrentStep { get; }
         public int CurrentPlayerCount { get; }
+        public int OpponentOrderSeed { get; }
         public bool ShouldAnimateStep => Mode != TournamentViewMode.Overview;
     }
 }

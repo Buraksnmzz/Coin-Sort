@@ -14,24 +14,29 @@ namespace Tournament
         [SerializeField] private TextMeshProUGUI remainingTimeText;
         [SerializeField] private TextMeshProUGUI currentStepText;
         [SerializeField] private TextMeshProUGUI currentPlayerCountText;
-        [SerializeField] private List<Transform> steps;
-        [SerializeField] private Image movingCoinsCurrent;
-        [SerializeField] private Image movingCoinsPrevious;
+        [SerializeField] private List<Transform> stepCoinPositionParents;
+        [SerializeField] private Image playerMovingCoin;
+        [SerializeField] private List<Image> opponentMovingCoins;
         [SerializeField] private Button tapToContinueButton;
-        private readonly float _stepJumpPower = 5f;
-        private readonly float _stepJumpDuration = 0.6f;
+        [SerializeField] private TextMeshProUGUI giftAmountText;
+        private const float StepJumpPower = 5f;
+        private const float StepJumpDuration = 0.6f;
+        private const float StepJumpInterval = 0.1f;
+
+        private readonly List<Image> _orderedOpponentCoins = new List<Image>();
+        private readonly List<List<Vector3>> _stepCoinPositions = new List<List<Vector3>>();
 
         public event Action ContinueClicked;
         public event Action InfoClicked;
         public event Action RefreshRequested;
         public event Action StepAnimationCompleted;
 
-        private Tween _stepTween;
-        private int _currentStep;
+        private Sequence _stepSequence;
 
         protected override void Awake()
         {
             base.Awake();
+            CacheStepCoinPositions();
             closeButton.onClick.AddListener(OnContinueClicked);
             tapToContinueButton.onClick.AddListener(OnContinueClicked);
             infoButton.onClick.AddListener(OnInfoClicked);
@@ -44,17 +49,15 @@ namespace Tournament
 
         public void SetData(TournamentViewData data)
         {
-            _stepTween?.Kill();
-            _currentStep = data.CurrentStep;
+            _stepSequence?.Kill();
+            OrderOpponentCoins(data.OpponentOrderSeed);
             currentStepText.SetText($"{data.CurrentStep}/{TournamentService.FinalStep}");
             currentPlayerCountText.SetText($"{data.CurrentPlayerCount}/{TournamentService.StartingPlayerCount}");
-            movingCoinsCurrent.transform.position = steps[data.PreviousStep].position;
-            movingCoinsPrevious.transform.position = steps[data.PreviousStep].position;
+            SetCoinPositions(data.PreviousStep);
 
             if (!data.ShouldAnimateStep)
             {
-                movingCoinsCurrent.transform.position = steps[data.CurrentStep].position;
-                movingCoinsPrevious.transform.position = steps[data.CurrentStep].position;
+                SetCoinPositions(data.CurrentStep);
             }
         }
 
@@ -64,6 +67,11 @@ namespace Tournament
                 $"{(int)remainingTime.TotalHours:00}:{remainingTime.Minutes:00}:{remainingTime.Seconds:00}");
         }
 
+        public void SetGiftAmount(int giftAmount)
+        {
+            giftAmountText.SetText(giftAmount.ToString());
+        }
+
         public void PlayStepAnimation(TournamentViewData data)
         {
             if (!data.ShouldAnimateStep)
@@ -71,15 +79,35 @@ namespace Tournament
                 return;
             }
 
-            _stepTween = movingCoinsCurrent.transform
-                .DOJump(steps[data.CurrentStep].position, _stepJumpPower, 1, _stepJumpDuration)
-                .SetEase(Ease.Linear)
-                .OnComplete(() => StepAnimationCompleted?.Invoke());
+            var targetCoins = GetMovingCoins(data);
+            var movingCoins = new List<Image>(targetCoins);
+            ShuffleCoins(movingCoins);
+            _stepSequence = DOTween.Sequence();
+
+            for (var index = 0; index < movingCoins.Count; index++)
+            {
+                var movingCoin = movingCoins[index];
+                var targetLocalPosition = GetStepLocalPosition(movingCoin, data.CurrentStep, targetCoins);
+                var targetParent = stepCoinPositionParents[data.CurrentStep];
+                movingCoin.transform.SetParent(targetParent, true);
+                var jumpTween = movingCoin.transform
+                    .DOJump(targetParent.TransformPoint(targetLocalPosition), StepJumpPower, 1, StepJumpDuration)
+                    .OnComplete(() => movingCoin.transform.localPosition = targetLocalPosition)
+                    .SetEase(Ease.Linear);
+                _stepSequence.Insert(index * StepJumpInterval, jumpTween);
+            }
+
+            foreach (var targetCoin in targetCoins)
+            {
+                targetCoin.transform.SetAsLastSibling();
+            }
+
+            _stepSequence.OnComplete(() => StepAnimationCompleted?.Invoke());
         }
 
         protected override void OnDestroy()
         {
-            _stepTween?.Kill();
+            _stepSequence?.Kill();
             closeButton.onClick.RemoveListener(OnContinueClicked);
             tapToContinueButton.onClick.RemoveListener(OnContinueClicked);
             infoButton.onClick.RemoveListener(OnInfoClicked);
@@ -93,13 +121,115 @@ namespace Tournament
 
         private void OnContinueClicked()
         {
-            if (_stepTween != null && _stepTween.IsActive())
+            if (_stepSequence != null && _stepSequence.IsActive())
             {
-                _stepTween.Complete();
+                _stepSequence.Complete(true);
             }
 
-            movingCoinsCurrent.transform.position = steps[_currentStep].position;
             ContinueClicked?.Invoke();
+        }
+
+        private void OrderOpponentCoins(int opponentOrderSeed)
+        {
+            _orderedOpponentCoins.Clear();
+            _orderedOpponentCoins.AddRange(opponentMovingCoins);
+            ShuffleCoins(_orderedOpponentCoins, new System.Random(opponentOrderSeed));
+        }
+
+        private void SetCoinPositions(int step)
+        {
+            var activeCoins = GetActiveCoins(step);
+
+            foreach (var activeCoin in activeCoins)
+            {
+                SetCoinPosition(activeCoin, step, activeCoins);
+            }
+
+            for (var index = opponentMovingCoins.Count - step; index < _orderedOpponentCoins.Count; index++)
+            {
+                var eliminatedCoin = _orderedOpponentCoins[index];
+                var eliminationStep = opponentMovingCoins.Count - index - 1;
+                var eliminationStepCoins = GetActiveCoins(eliminationStep);
+                SetCoinPosition(eliminatedCoin, eliminationStep, eliminationStepCoins);
+            }
+        }
+
+        private List<Image> GetMovingCoins(TournamentViewData data)
+        {
+            var movingCoins = new List<Image>();
+            var movingOpponentCount = opponentMovingCoins.Count - data.PreviousStep;
+
+            if (data.Mode != TournamentViewMode.Fail)
+            {
+                movingCoins.Add(playerMovingCoin);
+                movingOpponentCount--;
+            }
+
+            for (var index = 0; index < movingOpponentCount; index++)
+            {
+                movingCoins.Add(_orderedOpponentCoins[index]);
+            }
+
+            return movingCoins;
+        }
+
+        private List<Image> GetActiveCoins(int step)
+        {
+            var activeCoins = new List<Image> { playerMovingCoin };
+            var activeOpponentCount = opponentMovingCoins.Count - step;
+
+            for (var index = 0; index < activeOpponentCount; index++)
+            {
+                activeCoins.Add(_orderedOpponentCoins[index]);
+            }
+
+            return activeCoins;
+        }
+
+        private Vector3 GetStepLocalPosition(Image coin, int step, List<Image> coinsAtStep)
+        {
+            var coinIndex = coinsAtStep.IndexOf(coin);
+            return _stepCoinPositions[step][coinIndex];
+        }
+
+        private void SetCoinPosition(Image coin, int step, List<Image> coinsAtStep)
+        {
+            coin.transform.SetParent(stepCoinPositionParents[step], false);
+            coin.transform.localPosition = GetStepLocalPosition(coin, step, coinsAtStep);
+            coin.transform.SetAsLastSibling();
+        }
+
+        private void CacheStepCoinPositions()
+        {
+            foreach (var stepCoinPositionParent in stepCoinPositionParents)
+            {
+                var positions = new List<Vector3>();
+
+                for (var index = 0; index < stepCoinPositionParent.childCount; index++)
+                {
+                    positions.Add(stepCoinPositionParent.GetChild(index).localPosition);
+                }
+
+                _stepCoinPositions.Add(positions);
+            }
+        }
+
+        private static void ShuffleCoins(List<Image> coins)
+        {
+            for (var index = coins.Count - 1; index > 0; index--)
+            {
+                var randomIndex = UnityEngine.Random.Range(0, index + 1);
+                (coins[index], coins[randomIndex]) = (coins[randomIndex], coins[index]);
+            }
+        }
+
+        private static void ShuffleCoins(List<Image> coins, System.Random random)
+        {
+            for (var index = coins.Count - 1; index > 0; index--)
+            {
+                var randomIndex = random.Next(0, index + 1);
+                (coins[index], coins[randomIndex]) = (coins[randomIndex], coins[index]);
+            }
         }
     }
 }
