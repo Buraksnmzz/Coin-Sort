@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Booster;
 using DG.Tweening;
 using GameConfig;
 using General;
@@ -125,6 +126,7 @@ namespace Gameplay
         private bool _isDailyChallenge;
 
         public event System.Action<IReadOnlyList<int>> CoinsCreated;
+        public event System.Action<BoosterType> BoosterApplied;
         public event System.Action<Slot> HammerTargetSelected;
         public event System.Action<int, int> HighestTierCoinsDestroyed;
         public event System.Action<BoardState> BoardStateChanged;
@@ -394,6 +396,11 @@ namespace Gameplay
                 return;
             }
 
+            if (_boosterMode == BoosterMode.Hand)
+            {
+                BoosterApplied?.Invoke(BoosterType.Hand);
+            }
+
             CompleteSelectionAnimation();
             if (slot == _rewardedSlot)
             {
@@ -442,6 +449,12 @@ namespace Gameplay
             StopAutoPlay();
             ResetSelection();
             _boosterMode = BoosterMode.Swap;
+        }
+
+        public void CancelActiveBooster()
+        {
+            ResetSelection();
+            _boosterMode = BoosterMode.None;
         }
 
         private void ReverseSlotCoins(Slot slot)
@@ -950,6 +963,7 @@ namespace Gameplay
 
             _isBoardAnimating = true;
             _boosterMode = BoosterMode.None;
+            BoosterApplied?.Invoke(BoosterType.Hammer);
             HammerTargetSelected?.Invoke(slot);
         }
 

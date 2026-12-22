@@ -111,6 +111,7 @@ namespace Gameplay
         public event Action<int, int> HighestTierCoinsDestroyed;
         public event Action<BoardState> BoardStateChanged;
         public event Action<BoosterType> BoosterButtonClicked;
+        public event Action<BoosterType> BoosterApplied;
         public event Action<SlotState, Slot> LockedSlotClicked;
         public event Action RewardedCoinClicked;
         public event Action ProgressiveOfferClicked;
@@ -372,6 +373,8 @@ namespace Gameplay
             board.DealExecuted += OnDealExecuted;
             board.HighestTierCoinsDestroyed -= OnHighestTierCoinsDestroyed;
             board.HighestTierCoinsDestroyed += OnHighestTierCoinsDestroyed;
+            board.BoosterApplied -= OnBoosterApplied;
+            board.BoosterApplied += OnBoosterApplied;
             board.HammerTargetSelected -= PlayHammerAnimation;
             board.HammerTargetSelected += PlayHammerAnimation;
             board.LockedSlotClicked -= OnLockedSlotClicked;
@@ -692,6 +695,11 @@ namespace Gameplay
             board.ActivateSwapBooster();
         }
 
+        public void CancelActiveBooster()
+        {
+            board.CancelActiveBooster();
+        }
+
         public void SetUsesEasyDeal(bool usesEasyDeal)
         {
             board.SetUsesEasyDeal(usesEasyDeal);
@@ -874,6 +882,11 @@ namespace Gameplay
         private void OnBoosterButtonClicked(BoosterType boosterType)
         {
             BoosterButtonClicked?.Invoke(boosterType);
+        }
+
+        private void OnBoosterApplied(BoosterType boosterType)
+        {
+            BoosterApplied?.Invoke(boosterType);
         }
 
         private void OnCoinsCreated(IReadOnlyList<int> tiers)

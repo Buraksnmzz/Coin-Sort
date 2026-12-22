@@ -42,6 +42,7 @@ namespace Gameplay
         private int _currentBoardIndex;
         private BoardState _levelStartSnapshot;
         private Slot _rentSlot;
+        private BoosterType? _pendingTargetedBoosterType;
         private RentSlotPresenter _rentSlotPresenter;
         private bool _showInitialOutOfMoves;
         private OfferDisplayService _offerDisplayService;
@@ -104,6 +105,7 @@ namespace Gameplay
             View.HighestTierCoinsDestroyed += OnHighestTierCoinsDestroyed;
             View.BoardStateChanged += OnBoardStateChanged;
             View.BoosterButtonClicked += OnBoosterButtonClicked;
+            View.BoosterApplied += OnBoosterApplied;
             View.LockedSlotClicked += OnLockedSlotClicked;
             View.RewardedCoinClicked += OnRewardedCoinClicked;
             View.DailyChallengeButtonClicked += OnDailyChallengeButtonClicked;
@@ -119,6 +121,7 @@ namespace Gameplay
             _eventDispatcherService.AddListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             _eventDispatcherService.AddListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
+            _eventDispatcherService.AddListener<BoosterSelectionCancelledSignal>(OnBoosterSelectionCancelled);
             _eventDispatcherService.AddListener<BoosterUnlockClosedSignal>(OnBoosterUnlockClosed);
             _eventDispatcherService.AddListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             _eventDispatcherService.AddListener<StarterOfferClosedSignal>(OnStarterOfferClosed);
@@ -259,6 +262,7 @@ namespace Gameplay
             View.HighestTierCoinsDestroyed -= OnHighestTierCoinsDestroyed;
             View.BoardStateChanged -= OnBoardStateChanged;
             View.BoosterButtonClicked -= OnBoosterButtonClicked;
+            View.BoosterApplied -= OnBoosterApplied;
             View.LockedSlotClicked -= OnLockedSlotClicked;
             View.RewardedCoinClicked -= OnRewardedCoinClicked;
             View.DailyChallengeButtonClicked -= OnDailyChallengeButtonClicked;
@@ -273,6 +277,7 @@ namespace Gameplay
             _eventDispatcherService.RemoveListener<ShuffleBoardSignal>(OnShuffleBoard);
             _eventDispatcherService.RemoveListener<CoinChangedSignal>(OnCoinChanged);
             _eventDispatcherService.RemoveListener<BoosterAmountChangedSignal>(OnBoosterAmountChanged);
+            _eventDispatcherService.RemoveListener<BoosterSelectionCancelledSignal>(OnBoosterSelectionCancelled);
             _eventDispatcherService.RemoveListener<BoosterUnlockClosedSignal>(OnBoosterUnlockClosed);
             _eventDispatcherService.RemoveListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             _eventDispatcherService.RemoveListener<StarterOfferClosedSignal>(OnStarterOfferClosed);
@@ -414,7 +419,7 @@ namespace Gameplay
                 (!_isDailyChallenge && boosterType == BoosterType.Swap))
                 return;
 
-            if (!_boosterService.TryUse(boosterType))
+            if (_boosterService.GetAmount(boosterType) <= 0)
             {
                 _uiService.ShowPopup<GetBoosterPresenter, BoosterType>(boosterType);
                 return;
@@ -423,20 +428,54 @@ namespace Gameplay
             switch (boosterType)
             {
                 case BoosterType.Shuffle:
+                    _boosterService.TryUse(boosterType);
                     View.ShuffleBoard();
                     break;
                 case BoosterType.Hammer:
+                    _pendingTargetedBoosterType = boosterType;
                     View.ActivateHammerBooster();
+                    _uiService.ShowPopup<BoosterSelectPresenter, BoosterType>(boosterType);
                     break;
                 case BoosterType.Hand:
+                    _pendingTargetedBoosterType = boosterType;
                     View.ActivateHandBooster();
+                    _uiService.ShowPopup<BoosterSelectPresenter, BoosterType>(boosterType);
                     break;
                 case BoosterType.Swap:
+                    _boosterService.TryUse(boosterType);
                     View.ActivateSwapBooster();
                     break;
             }
 
             RefreshBoosterStates();
+        }
+
+        private void OnBoosterApplied(BoosterType boosterType)
+        {
+            if (_pendingTargetedBoosterType != boosterType)
+            {
+                throw new InvalidOperationException($"Unexpected booster application: {boosterType}");
+            }
+
+            if (!_boosterService.TryUse(boosterType))
+            {
+                throw new InvalidOperationException($"Booster amount was unavailable when applying {boosterType}");
+            }
+
+            _pendingTargetedBoosterType = null;
+            _uiService.HidePopup<BoosterSelectPresenter>();
+            RefreshBoosterStates();
+        }
+
+        private void OnBoosterSelectionCancelled(BoosterSelectionCancelledSignal signal)
+        {
+            if (_pendingTargetedBoosterType != signal.BoosterType)
+            {
+                throw new InvalidOperationException($"Unexpected booster cancellation: {signal.BoosterType}");
+            }
+
+            _pendingTargetedBoosterType = null;
+            View.CancelActiveBooster();
         }
 
         private void RefreshBoosterStates()
