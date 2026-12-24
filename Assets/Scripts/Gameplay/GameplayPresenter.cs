@@ -88,6 +88,7 @@ namespace Gameplay
             _isTutorialActive = _levelProgressService.CurrentLevel == 1 && !levelProgressModel.TutorialCompleted;
 
             View.NextBoardButtonClicked += OnNextBoardButtonClicked;
+            View.SettingsButtonClicked += OnSettingsButtonClicked;
             View.PreviousBoardButtonClicked += OnPreviousBoardButtonClicked;
             View.AutoPlayButtonClicked += OnAutoPlayButtonClicked;
             View.StopAutoPlayButtonClicked += OnStopAutoPlayButtonClicked;
@@ -142,6 +143,11 @@ namespace Gameplay
             {
                 _showInitialOutOfMoves = true;
             }
+        }
+
+        private void OnSettingsButtonClicked()
+        {
+            _uiService.ShowPopup<SettingsPresenter>();
         }
 
         private void OnShopButtonClicked()

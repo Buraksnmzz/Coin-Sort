@@ -64,7 +64,7 @@ namespace Shop
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
             RefreshOffers();
-            YoogoLabManager.HideBanner();
+            //YoogoLabManager.HideBanner();
         }
 
         public override void ViewHidden()
@@ -97,9 +97,14 @@ namespace Shop
         private void RefreshOffers()
         {
             var isStoreInitialized = _iapService.IsInitialized;
+            var ownsNoAds = _savedDataService.GetModel<SettingsModel>().IsNoAds ||
+                            _iapService.IsPurchased(ProductIds.NoAdsOnly) ||
+                            _iapService.IsPurchased(ProductIds.NoAdsPack);
+            var isNoAdsOfferVisible = isStoreInitialized && !ownsNoAds;
             View.SetNonConsumableOffers(
                 isStoreInitialized && !_iapService.IsPurchased(ProductIds.BeginnerPack),
-                isStoreInitialized && !_iapService.IsPurchased(ProductIds.NoAdsOnly));
+                isNoAdsOfferVisible,
+                isNoAdsOfferVisible);
 
             var productId = GetCurrentOfferProductId();
             if (_isCurrentOfferInitialized && _currentOfferProductId == productId)

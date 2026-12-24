@@ -2,6 +2,7 @@ using System;
 using Booster;
 using Collectible;
 using General;
+using IAP;
 using JetBrains.Annotations;
 using Lives;
 using UI.Settings;
@@ -77,7 +78,8 @@ namespace Shop
             if (reward.unlimitedLivesDurationHours > 0)
                 ServiceLocator.GetService<ILivesService>().AddUnlimitedLives(reward.unlimitedLivesDurationHours);
 
-            if (hasNoAds)
+            var grantsNoAds = GrantsNoAds(reward);
+            if (grantsNoAds)
             {
                 var settings = SavedDataService.GetModel<SettingsModel>();
                 settings.IsNoAds = true;
@@ -92,13 +94,18 @@ namespace Shop
                 handReward = reward.hands,
                 hammerReward = reward.hammers,
                 livesReward = reward.unlimitedLivesDurationHours,
-                isNoAds = hasNoAds,
+                isNoAds = grantsNoAds,
                 rewardType = RewardType.Pack,
                 purchaseButtonTransform = transform
             });
             EventDispatcherService.Dispatch(new CoinChangedSignal());
             EventDispatcherService.Dispatch(new BoosterAmountChangedSignal());
             EventDispatcherService.Dispatch(new RewardGivenSignal(transform));
+        }
+
+        protected virtual bool GrantsNoAds(CatalogProduct reward)
+        {
+            return hasNoAds || reward.removeAds;
         }
     }
 }

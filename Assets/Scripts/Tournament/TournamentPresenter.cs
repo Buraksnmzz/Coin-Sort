@@ -6,6 +6,7 @@ using General.EventDispatcher;
 using OutOfMoves;
 using SavedData;
 using UI.General;
+using UI.Settings;
 
 namespace Tournament
 {
@@ -43,6 +44,7 @@ namespace Tournament
 
         public override void ViewShown()
         {
+            SetBannerVisibility(false);
             RefreshRemainingTime();
             View.PlayStepAnimation(Data);
             _infoShowDelay?.Kill();
@@ -55,6 +57,7 @@ namespace Tournament
         public override void ViewHidden()
         {
             _infoShowDelay?.Kill();
+            SetBannerVisibility(true);
         }
 
         public override void Cleanup()
@@ -71,6 +74,25 @@ namespace Tournament
         {
             _infoShowDelay?.Kill();
             ShowInfo();
+        }
+
+        private void SetBannerVisibility(bool isVisible)
+        {
+            if (_savedDataService.GetModel<SettingsModel>().IsNoAds)
+            {
+                return;
+            }
+
+            if (isVisible)
+            {
+                YoogoLabManager.ShowBanner();
+            }
+            else
+            {
+                YoogoLabManager.HideBanner();
+            }
+
+            _eventDispatcherService.Dispatch(new BannerVisibilityChangedSignal(isVisible));
         }
 
         private void ShowInfo()

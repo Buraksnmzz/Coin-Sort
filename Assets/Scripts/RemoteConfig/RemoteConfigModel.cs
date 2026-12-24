@@ -28,6 +28,15 @@ namespace GameConfig
         public int dailyChallengeUnlockLevel = 5;
         public int tournamentUnlockLevel = 22;
         public int tournamentWinCoinPrize = 2500;
+        public CatalogProduct noAdsPackReward = new CatalogProduct
+        {
+            id = ProductIds.NoAdsPack,
+            coins = 1000,
+            fans = 1,
+            hands = 1,
+            hammers = 1,
+            removeAds = true
+        };
         public CatalogProduct beginnerPackReward = new CatalogProduct
         {
             id = ProductIds.BeginnerPack,

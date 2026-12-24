@@ -26,6 +26,7 @@ namespace IAP
         private string _pendingPurchaseProductId;
 
         private const string NoAdsProductID = ProductIds.NoAdsOnly;
+        private const string NoAdsPackProductID = ProductIds.NoAdsPack;
         private const string BeginnerPackProductID = ProductIds.BeginnerPack;
 
         public IAPService()
@@ -131,13 +132,14 @@ namespace IAP
             var settingsModel = _savedDataService.GetModel<SettingsModel>();
 
             var noAds = m_StoreController.products.WithID(NoAdsProductID);
-            var noAdsPack = m_StoreController.products.WithID(BeginnerPackProductID);
-
+            var noAdsPack = m_StoreController.products.WithID(NoAdsPackProductID);
+            var beginnerPack = m_StoreController.products.WithID(BeginnerPackProductID);
             var starterTier3 = m_StoreController.products.WithID(ProductIds.StarterTier3);
             var starterTier4 = m_StoreController.products.WithID(ProductIds.StarterTier4);
             bool ownsNoAds =
                 (noAds != null && noAds.hasReceipt) ||
                 (noAdsPack != null && noAdsPack.hasReceipt) ||
+                (beginnerPack != null && beginnerPack.hasReceipt) ||
                 (starterTier3 != null && starterTier3.hasReceipt) ||
                 (starterTier4 != null && starterTier4.hasReceipt);
 
@@ -185,14 +187,16 @@ namespace IAP
             {
                 if (isUserInitiatedPurchase)
                 {
-                    if (productId != NoAdsProductID && productId != BeginnerPackProductID &&
+                    if (productId != NoAdsProductID && productId != NoAdsPackProductID &&
+                        productId != BeginnerPackProductID &&
                         productId != ProductIds.StarterTier3 && productId != ProductIds.StarterTier4)
                         YoogoLabManager.IAP(product);
                     else if (!settingsModel.IsNoAds)
                         YoogoLabManager.IAP(product);
                 }
 
-                if (productId == NoAdsProductID || productId == BeginnerPackProductID ||
+                if (productId == NoAdsProductID || productId == NoAdsPackProductID ||
+                    productId == BeginnerPackProductID ||
                     productId == ProductIds.StarterTier3 || productId == ProductIds.StarterTier4)
                     settingsModel.IsNoAds = true;
                 if (transactionId != null) _processedTransactions.Add(transactionId);
@@ -224,18 +228,20 @@ namespace IAP
             Debug.Log("[IAP RESTORE] RestorePurchases() called");
 
             var product1 = m_StoreController.products.WithID(NoAdsProductID);
-            var product2 = m_StoreController.products.WithID(BeginnerPackProductID);
-            if (product1 == null && product2 == null)
+            var product2 = m_StoreController.products.WithID(NoAdsPackProductID);
+            var product3 = m_StoreController.products.WithID(BeginnerPackProductID);
+            if (product1 == null && product2 == null && product3 == null)
             {
                 Debug.LogError("[IAP RESTORE] ERROR: Product not found in catalog");
                 return;
             }
 
             var settingsModel = _savedDataService.GetModel<SettingsModel>();
-            var product3 = m_StoreController.products.WithID(ProductIds.StarterTier3);
-            var product4 = m_StoreController.products.WithID(ProductIds.StarterTier4);
+            var product4 = m_StoreController.products.WithID(ProductIds.StarterTier3);
+            var product5 = m_StoreController.products.WithID(ProductIds.StarterTier4);
             var hasReceiptFlag = (product1 != null && product1.hasReceipt) || (product2 != null && product2.hasReceipt) ||
-                                 (product3 != null && product3.hasReceipt) || (product4 != null && product4.hasReceipt);
+                                 (product3 != null && product3.hasReceipt) || (product4 != null && product4.hasReceipt) ||
+                                 (product5 != null && product5.hasReceipt);
 
             if (hasReceiptFlag)
             {

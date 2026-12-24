@@ -9,6 +9,7 @@ namespace Shop
     {
         [FormerlySerializedAs("shopNoAdsPack")] [SerializeField] private Transform beginnerPack;
         [SerializeField] private Transform noAdsOnly;
+        [SerializeField] private Transform noAdsPack;
         [SerializeField] private ShopPackButton currentOffer;
         [SerializeField] private CoinFlyAnimator coinFlyAnimator;
         [SerializeField] private Button closeButton;
@@ -42,10 +43,14 @@ namespace Shop
                 currentOffer.SetProduct(productId);
         }
 
-        public void SetNonConsumableOffers(bool isBeginnerPackVisible, bool isNoAdsOnlyVisible)
+        public void SetNonConsumableOffers(
+            bool isBeginnerPackVisible,
+            bool isNoAdsOnlyVisible,
+            bool isNoAdsPackVisible)
         {
             beginnerPack.gameObject.SetActive(isBeginnerPackVisible);
             noAdsOnly.gameObject.SetActive(isNoAdsOnlyVisible);
+            noAdsPack.gameObject.SetActive(isNoAdsPackVisible);
         }
 
         public event System.Action CurrentOfferPurchased

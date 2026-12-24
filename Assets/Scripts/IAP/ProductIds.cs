@@ -14,6 +14,7 @@ namespace IAP
         public const string CoinPack5 = "coinsort_pack_5";
         public const string CoinPack6 = "coinsort_pack_6";
         public const string NoAdsOnly = "coinsort_noads";
+        public const string NoAdsPack = "coinsort_noads_pack";
         public const string BeginnerPack = "coinsort_beginner_pack"; 
         public const string ProPack = "coinsort_pro_pack"; 
         public const string MasterPack = "coinsort_master_pack"; 
@@ -52,6 +53,7 @@ namespace IAP
             { MasterPack, ProductType.Consumable },
             { ChampionPack, ProductType.Consumable },
             { NoAdsOnly, ProductType.NonConsumable },
+            { NoAdsPack, ProductType.NonConsumable },
             { BeginnerPack, ProductType.NonConsumable },
             { EndGameOffer, ProductType.Consumable },
             { WelcomeOffer, ProductType.NonConsumable },

@@ -29,6 +29,7 @@ namespace RemoteConfig
             {
                 var root = JObject.Parse(rawJson);
                 ApplyString(root, "rate_trigger_levels", v => _remoteConfigModel.rateTriggerLevels = v);
+                ApplyPack(root, "no_ads_pack_reward", ProductIds.NoAdsPack, true, v => _remoteConfigModel.noAdsPackReward = v);
                 ApplyPack(root, "beginner_pack_reward", ProductIds.BeginnerPack, true, v => _remoteConfigModel.beginnerPackReward = v);
                 ApplyPack(root, "pro_pack_reward", ProductIds.ProPack, false, v => _remoteConfigModel.proPackReward = v);
                 ApplyPack(root, "master_pack_reward", ProductIds.MasterPack, false, v => _remoteConfigModel.masterPackReward = v);

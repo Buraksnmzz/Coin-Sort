@@ -33,7 +33,7 @@ namespace Shop
 
             View.Refresh();
             _closeDelay?.Kill();
-            _closeDelay = DOVirtual.DelayedCall(3f, View.EnableClose);
+            _closeDelay = DOVirtual.DelayedCall(1.5f, View.EnableClose);
         }
 
         public override void ViewHidden()

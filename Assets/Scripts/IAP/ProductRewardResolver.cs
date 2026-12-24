@@ -10,6 +10,7 @@ namespace IAP
         private static readonly Dictionary<string, Func<RemoteConfigModel, CatalogProduct>> PackRewards =
             new Dictionary<string, Func<RemoteConfigModel, CatalogProduct>>
             {
+                { ProductIds.NoAdsPack, config => config.noAdsPackReward },
                 { ProductIds.BeginnerPack, config => config.beginnerPackReward },
                 { ProductIds.ProPack, config => config.proPackReward },
                 { ProductIds.MasterPack, config => config.masterPackReward },
@@ -59,7 +60,7 @@ namespace IAP
         public int fans;
         public int hands;
         public int hammers;
-        [FormerlySerializedAs("unlimitedLivesDurationMinutes")] public int unlimitedLivesDurationHours;
+        public int unlimitedLivesDurationHours;
         public bool removeAds;
     }
 }

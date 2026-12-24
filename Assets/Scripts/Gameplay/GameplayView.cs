@@ -22,6 +22,7 @@ namespace Gameplay
         [SerializeField] private Image hammerIconImage;
         [SerializeField] private Image fanIconImage;
         [SerializeField] private Button nextBoardButton;
+        [SerializeField] private Button settingsButton;
         [SerializeField] private Button dailyRewardButton;
         [SerializeField] private Button offerButton;
         [SerializeField] private Button previousBoardButton;
@@ -97,6 +98,7 @@ namespace Gameplay
         [SerializeField] private float tutorialMergeMaskAlpha = 0.2f;
 
         public event Action NextBoardButtonClicked;
+        public event Action SettingsButtonClicked;
         public event Action PreviousBoardButtonClicked;
         public event Action AutoPlayButtonClicked;
         public event Action StopAutoPlayButtonClicked;
@@ -243,6 +245,7 @@ namespace Gameplay
             handBoosterButton.Clicked += OnBoosterButtonClicked;
             swapBoosterButton.Clicked += OnBoosterButtonClicked;
             dailyRewardButton.onClick.AddListener(OnDailyRewardButtonClicked);
+            settingsButton.onClick.AddListener(()=>SettingsButtonClicked?.Invoke());
             offerButton.onClick.AddListener(() => WelcomeOfferButtonClicked?.Invoke());
             livesButton.onClick.AddListener(OnLivesButtonClicked);
             goldButton.onClick.AddListener(OnGoldButtonClicked);

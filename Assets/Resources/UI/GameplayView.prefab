@@ -10562,6 +10562,7 @@ MonoBehaviour:
   hammerIconImage: {fileID: 4121020574184936949}
   fanIconImage: {fileID: 4225730783401568181}
   nextBoardButton: {fileID: 966759721973202829}
+  settingsButton: {fileID: 6725431820857494340}
   dailyRewardButton: {fileID: 927380271641644153}
   offerButton: {fileID: 4084703143378946321}
   previousBoardButton: {fileID: 4137070403906663600}

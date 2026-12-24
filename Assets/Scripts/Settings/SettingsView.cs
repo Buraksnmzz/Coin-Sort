@@ -1,107 +1,122 @@
-using UnityEngine;
 using System;
-using UI.Settings;
+using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
-public class SettingsView : BaseView
+namespace Settings
 {
-    
-    [SerializeField] private Button soundButton;
-    [SerializeField] private Button hapticButton;
-    [SerializeField] private Button backButton;
-    [SerializeField] private Button privacyPolicyButton;
-    [SerializeField] private Button termsOfServiceButton;
-    [SerializeField] private Button contactUsButton;
-    [SerializeField] private Button removeAdsButton;
-    [SerializeField] private Button restorePurchaseButton;
-    [SerializeField] private Button languageButton;
-    [SerializeField] private LegalTextView legalTextView;
-    
-    public SettingsCard soundCard;
-    public SettingsCard hapticCard;
-
-    public event Action OnSoundToggled;
-    public event Action OnHapticToggled;
-    public event Action RemoveAdsClicked;
-    public event Action RestorePurchaseClicked;
-    public event Action LanguageClicked;
-
-    protected override void Awake()
+    public class SettingsView : BaseView
     {
-        base.Awake();
-        soundButton.onClick.AddListener(OnSoundClicked);
-        hapticButton.onClick.AddListener(OnHapticClicked);
-        backButton.onClick.AddListener(OnBackClicked);
-        privacyPolicyButton.onClick.AddListener(OnPrivacyPolicyClicked);
-        termsOfServiceButton.onClick.AddListener(OnTermsOfServiceClicked);
-        contactUsButton.onClick.AddListener(OnContactUsClicked);
-        removeAdsButton.onClick.AddListener(OnRemoveAdsClicked);
-        restorePurchaseButton.onClick.AddListener(OnRestorePurchaseClicked);
-        languageButton.onClick.AddListener(OnLanguageClicked);
-    }
+        [SerializeField] private Button soundButton;
+        [SerializeField] private Button musicButton;
+        [SerializeField] private Button hapticButton;
+        [SerializeField] private Button backButton;
+        [SerializeField] private Image soundImage;
+        [SerializeField] private Image musicImage;
+        [SerializeField] private Image hapticImage;
+        [SerializeField] private Sprite soundOnSprite;
+        [SerializeField] private Sprite soundOffSprite;
+        [SerializeField] private Sprite musicOnSprite;
+        [SerializeField] private Sprite musicOffSprite;
+        [SerializeField] private Sprite hapticOnSprite;
+        [SerializeField] private Sprite hapticOffSprite;
+        [SerializeField] private Button restartButton;
+        [SerializeField] private Button restorePurchaseButton;
+        [SerializeField] private Button languageButton;
+        [SerializeField] private Button aboutButton;
+        [SerializeField] private TextMeshProUGUI restartText;
 
-    private void OnLanguageClicked()
-    {
-        LanguageClicked?.Invoke();
-    }
+        public event Action OnSoundToggled;
+        public event Action OnMusicToggled;
+        public event Action OnHapticToggled;
+        public event Action RestartClicked;
+        public event Action RestorePurchaseClicked;
+        public event Action LanguageClicked;
+        public event Action AboutClicked;
 
-    public void SetNoAdsView(bool isPurchased)
-    {
-        removeAdsButton.gameObject.SetActive(!isPurchased);
+        protected override void Awake()
+        {
+            base.Awake();
+            soundButton.onClick.AddListener(OnSoundClicked);
+            musicButton.onClick.AddListener(OnMusicClicked);
+            hapticButton.onClick.AddListener(OnHapticClicked);
+            backButton.onClick.AddListener(OnBackClicked);
+            restartButton.onClick.AddListener(OnRestartClicked);
+            restorePurchaseButton.onClick.AddListener(OnRestorePurchaseClicked);
+            languageButton.onClick.AddListener(OnLanguageClicked);
+            aboutButton.onClick.AddListener(OnAboutClicked);
+        }
 
+        public void SetSettings(bool isSoundOn, bool isMusicOn, bool isHapticOn, bool isDailyChallenge)
+        {
+            soundImage.sprite = isSoundOn ? soundOnSprite : soundOffSprite;
+            musicImage.sprite = isMusicOn ? musicOnSprite : musicOffSprite;
+            hapticImage.sprite = isHapticOn ? hapticOnSprite : hapticOffSprite;
+            restartText.SetText(isDailyChallenge ? "Leave" : "Restart");
+        }
+
+        public void SetSound(bool isOn)
+        {
+            soundImage.sprite = isOn ? soundOnSprite : soundOffSprite;
+        }
+
+        public void SetMusic(bool isOn)
+        {
+            musicImage.sprite = isOn ? musicOnSprite : musicOffSprite;
+        }
+
+        public void SetHaptic(bool isOn)
+        {
+            hapticImage.sprite = isOn ? hapticOnSprite : hapticOffSprite;
+        }
+
+        private void OnAboutClicked()
+        {
+            AboutClicked?.Invoke();
+        }
+
+        private void OnRestartClicked()
+        {
+            RestartClicked?.Invoke();
+        }
+
+        private void OnMusicClicked()
+        {
+            OnMusicToggled?.Invoke();
+        }
+
+        private void OnLanguageClicked()
+        {
+            LanguageClicked?.Invoke();
+        }
+
+        public void SetRestoreButton()
+        {
 #if UNITY_IOS
-        restorePurchaseButton.gameObject.SetActive(true);
+            restorePurchaseButton.gameObject.SetActive(true);
 #else
-        restorePurchaseButton.gameObject.SetActive(false);
+            restorePurchaseButton.gameObject.SetActive(false);
 #endif
-
-    }
-
-    private void OnRestorePurchaseClicked()
-    {
-        RestorePurchaseClicked?.Invoke();
-    }
-
-    private void OnRemoveAdsClicked()
-    {
-        RemoveAdsClicked?.Invoke();
-    }
-
-    private void OnContactUsClicked()
-    {
-        Application.OpenURL("mailto:contact@yoogalab.com");
-    }
-
-    private void OnTermsOfServiceClicked()
-    {
-        var asset = Resources.Load<TextAsset>("Legal/TermsOfService");
-        if (legalTextView != null)
-        {
-            legalTextView.Show("Terms of Service", asset);
         }
-    }
 
-    private void OnPrivacyPolicyClicked()
-    {
-        var asset = Resources.Load<TextAsset>("Legal/PrivacyPolicy");
-        if (legalTextView != null)
+        private void OnRestorePurchaseClicked()
         {
-            legalTextView.Show("Privacy Policy", asset);
+            RestorePurchaseClicked?.Invoke();
         }
-    }
 
-    private void OnBackClicked()
-    {
-        Hide();
-    }
+        private void OnBackClicked()
+        {
+            Hide();
+        }
 
-    private void OnHapticClicked()
-    {
-        OnHapticToggled?.Invoke();
-    }
+        private void OnHapticClicked()
+        {
+            OnHapticToggled?.Invoke();
+        }
 
-    private void OnSoundClicked()
-    {
-        OnSoundToggled?.Invoke();
+        private void OnSoundClicked()
+        {
+            OnSoundToggled?.Invoke();
+        }
     }
 }
