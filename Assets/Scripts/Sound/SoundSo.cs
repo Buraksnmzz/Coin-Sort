@@ -12,14 +12,14 @@ public class SoundSo : ScriptableObject
     public class ClipNamePair
     {
         public ClipName soundType;
-        public AudioClip audioClip;
+        public List<AudioClip> audioClips = new();
         public float volume = 1f;
     }
 
     public AudioClip GetAudioClip(ClipName clipName)
     {
         var pair = audioClipsPair.Find(x => x.soundType == clipName);
-        return pair?.audioClip;
+        return pair?.audioClips[UnityEngine.Random.Range(0, pair.audioClips.Count)];
     }
 
     public float GetVolume(ClipName clipName)

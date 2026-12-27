@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using DG.Tweening;
 using Booster;
 using DailyChallenge;
+using General;
+using Sound;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +22,8 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI progressText;
         [SerializeField] private Image levelProgressFillImage;
         [SerializeField] private Image hammerIconImage;
+        [SerializeField] private ParticleSystem hammerHitParticle;
+        [SerializeField] private ParticleSystem levelCompleteConfettiParticle;
         [SerializeField] private Image fanIconImage;
         [SerializeField] private Button nextBoardButton;
         [SerializeField] private Button settingsButton;
@@ -145,6 +149,8 @@ namespace Gameplay
         private int _tutorialHandSiblingIndex;
         private Image _tutorialMask;
         private float _tutorialMaskDefaultAlpha;
+        private IHapticService _hapticService;
+        private ISoundService _soundService;
 
         private static readonly int[] TutorialSlotSequence =
         {
@@ -160,6 +166,9 @@ namespace Gameplay
         {
             _boardReferencePadding = new RectOffset(0, 0, 60, 0);
             base.Awake();
+            _hapticService = ServiceLocator.GetService<IHapticService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
+            ExcludeButtonFromClickSound(dealButton);
             _tutorialMask = tutorialMaskImage.GetComponent<Image>();
             _tutorialMaskDefaultAlpha = _tutorialMask.color.a;
             tutorialMaskImage.SetActive(false);
@@ -168,6 +177,7 @@ namespace Gameplay
             handImage.GetComponent<Image>().raycastTarget = false;
             _tutorialHandParent = handImage.parent;
             _tutorialHandSiblingIndex = handImage.GetSiblingIndex();
+            hammerHitParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         public override void Show()
@@ -825,6 +835,7 @@ namespace Gameplay
 
         private void OnDealButtonClicked()
         {
+            _soundService.PlaySound(ClipName.DealButton);
             board.Deal();
             if (_isTutorialActive && _tutorialStepIndex == TutorialSlotSequence.Length)
             {
@@ -928,7 +939,15 @@ namespace Gameplay
             sequence.Append(hammerIconImage.transform.DOScale(Vector3.one, 0.5f));
             sequence.Join(hammerIconImage.transform.DOLocalRotate(new Vector3(0f, 0f, -35f), 0.5f));
             sequence.Append(hammerIconImage.transform.DOLocalRotate(new Vector3(0f, 0f, 50f), 0.2f));
-            sequence.AppendCallback(() => board.DestroySlotCoinsWithHammer(targetSlot));
+            sequence.AppendCallback(() =>
+            {
+                hammerHitParticle.transform.position = targetSlot.transform.position;
+                hammerHitParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                hammerHitParticle.Play(true);
+                _hapticService.HapticLow();
+                _soundService.PlaySound(ClipName.Hammer);
+                board.DestroySlotCoinsWithHammer(targetSlot);
+            });
             sequence.Append(hammerIconImage.transform.DOLocalRotate(new Vector3(0f, 0f, -35f), 0.3f));
             sequence.Append(hammerIconImage.transform.DOScale(Vector3.zero, 0.2f));
             sequence.OnComplete(() =>
@@ -936,6 +955,11 @@ namespace Gameplay
                 hammerIconImage.transform.localRotation = Quaternion.identity;
                 board.CompleteHammerAnimation();
             });
+        }
+
+        public void PlayConfetti()
+        {
+            levelCompleteConfettiParticle.Play();
         }
     }
 }

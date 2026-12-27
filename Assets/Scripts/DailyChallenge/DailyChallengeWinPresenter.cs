@@ -2,6 +2,7 @@ using Gameplay;
 using General;
 using Localization;
 using Services;
+using Sound;
 using UI.General;
 
 namespace DailyChallenge
@@ -11,6 +12,7 @@ namespace DailyChallenge
         private IDailyChallengeService _dailyChallengeService;
         private IUIService _uiService;
         private ILocalizationService _localizationService;
+        private ISoundService _soundService;
 
         protected override void OnInitialize()
         {
@@ -18,14 +20,17 @@ namespace DailyChallenge
             _dailyChallengeService = ServiceLocator.GetService<IDailyChallengeService>();
             _uiService = ServiceLocator.GetService<IUIService>();
             _localizationService = ServiceLocator.GetService<ILocalizationService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             View.ContinueClicked += OnContinueClicked;
         }
 
         public override void ViewShown()
         {
             base.ViewShown();
-            var dateText =
-                _localizationService.GetLocalizedString(LocalizationStrings.YouHaveCompletedTheDailyChallengeFor);
+            _soundService.PlaySound(ClipName.DcWinView);
+            // var dateText =
+            //     _localizationService.GetLocalizedString(LocalizationStrings.YouHaveCompletedTheDailyChallengeFor);
+            var dateText = "You have completed the daily challenge for";
             View.SetDateText(dateText + " " + _dailyChallengeService.GetPlayedDateText());
         }
 

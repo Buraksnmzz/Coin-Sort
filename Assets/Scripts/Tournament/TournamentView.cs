@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using DG.Tweening;
+using General;
+using Sound;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,10 +34,12 @@ namespace Tournament
         public event Action StepAnimationCompleted;
 
         private Sequence _stepSequence;
+        private ISoundService _soundService;
 
         protected override void Awake()
         {
             base.Awake();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             CacheStepCoinPositions();
             closeButton.onClick.AddListener(OnContinueClicked);
             tapToContinueButton.onClick.AddListener(OnContinueClicked);
@@ -82,6 +86,7 @@ namespace Tournament
             var targetCoins = GetMovingCoins(data);
             var movingCoins = new List<Image>(targetCoins);
             ShuffleCoins(movingCoins);
+            _soundService.PlaySound(ClipName.TournamentPlayersMoving);
             _stepSequence = DOTween.Sequence();
 
             for (var index = 0; index < movingCoins.Count; index++)

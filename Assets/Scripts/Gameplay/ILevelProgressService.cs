@@ -15,6 +15,8 @@ namespace Gameplay
         void SaveLevelStartBoardState(BoardState boardState);
         void SaveBoardState(BoardState boardState);
         void ResetLevelProgress();
+        void TrackLevelStart();
+        void TrackLevelEnd();
         bool RegisterCoinCreated(int tier);
         void RegisterHighestTierCoinsDestroyed(int tier, int count);
         void Flush();

@@ -8,6 +8,7 @@ using General.EventDispatcher;
 using IAP;
 using SavedData;
 using Shop;
+using Sound;
 using UI.General;
 using UI.Shop;
 
@@ -21,6 +22,7 @@ namespace DailyChallenge
         private IIAPService _iapService;
         private ISavedDataService _savedDataService;
         private IEventDispatcherService _eventDispatcherService;
+        private ISoundService _soundService;
         private readonly Queue<int> _pendingMilestoneRewards = new Queue<int>();
         private bool _areAllDaysUnlocked;
 
@@ -33,6 +35,7 @@ namespace DailyChallenge
             _iapService = ServiceLocator.GetService<IIAPService>();
             _savedDataService = ServiceLocator.GetService<ISavedDataService>();
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             View.PreviousMonthClicked += OnPreviousMonthClicked;
             View.NextMonthClicked += OnNextMonthClicked;
             View.PlayClicked += OnPlayClicked;
@@ -279,6 +282,7 @@ namespace DailyChallenge
             collectibleModel.TotalGolds += rewardCoins;
             _savedDataService.SaveData(collectibleModel);
             _eventDispatcherService.Dispatch(new CoinChangedSignal());
+            _soundService.PlaySound(ClipName.DailyChallengeReward);
 
             _uiService.ShowPopup<ShopRewardPresenter, ShopRewardData>(new ShopRewardData
             {

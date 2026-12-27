@@ -4,5 +4,12 @@ namespace General
     {
         public const string HasRatedGame = "HasRatedGame";
         public const string IsTutorialShown = "IsTutorialShown";
+        public const string FirebaseEventLevelStart = "Level_start";
+        public const string FirebaseEventLevelEnd = "Level_end";
+        public const string FirebaseLevelIdPrefix = "LevelID_";
+        public const string FirebaseParamLevelId = "LevelID";
+        public const string FirebaseParamMode = "Mode";
+        public const string FirebaseModeNormal = "Normal";
+        public const string FirebaseModeDaily = "Daily Challenge";
     }
 }

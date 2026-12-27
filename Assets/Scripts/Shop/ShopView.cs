@@ -1,4 +1,5 @@
 using UI.General;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
@@ -7,10 +8,14 @@ namespace Shop
 {
     public class ShopView: BaseView
     {
+        private const string ProgressiveOfferTitle = "Progressive Offer";
+        private const string StarterPackTitle = "Starter Pack";
+
         [FormerlySerializedAs("shopNoAdsPack")] [SerializeField] private Transform beginnerPack;
         [SerializeField] private Transform noAdsOnly;
         [SerializeField] private Transform noAdsPack;
         [SerializeField] private ShopPackButton currentOffer;
+        [SerializeField] private TextMeshProUGUI currentOfferTitleText;
         [SerializeField] private CoinFlyAnimator coinFlyAnimator;
         [SerializeField] private Button closeButton;
 
@@ -40,7 +45,12 @@ namespace Shop
         {
             currentOffer.gameObject.SetActive(productId != null);
             if (productId != null)
+            {
                 currentOffer.SetProduct(productId);
+                currentOfferTitleText.SetText(ProgressiveOfferService.IsProgressiveProduct(productId)
+                    ? ProgressiveOfferTitle
+                    : StarterPackTitle);
+            }
         }
 
         public void SetNonConsumableOffers(

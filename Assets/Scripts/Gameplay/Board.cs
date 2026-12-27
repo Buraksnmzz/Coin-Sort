@@ -5,6 +5,7 @@ using DG.Tweening;
 using GameConfig;
 using General;
 using SavedData;
+using Sound;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -68,6 +69,7 @@ namespace Gameplay
         [SerializeField] private CoinBase coinPrefab;
         [SerializeField] private CoinSpriteConfig coinSpriteConfig;
         [SerializeField] private Transform selectedCoinParent;
+        [SerializeField] private ParticleSystem highestTierRevealParticle;
         [SerializeField] private RectTransform dealCoinSpawnPoint;
         [SerializeField] private RectTransform rewardedCoinSpawnPoint;
         private readonly float _rewardedCoinScaleUpDuration = 0.4f;
@@ -124,6 +126,8 @@ namespace Gameplay
         private int _rewardedCoinLevel;
         private bool _rewardedClaimPending;
         private bool _isDailyChallenge;
+        private IHapticService _hapticService;
+        private ISoundService _soundService;
 
         public event System.Action<IReadOnlyList<int>> CoinsCreated;
         public event System.Action<BoosterType> BoosterApplied;
@@ -141,6 +145,14 @@ namespace Gameplay
         public event System.Action<Slot, Slot> SlotMoveCompleted;
 
         public int HighestTier => GetHighestTier();
+
+        private void Awake()
+        {
+            _hapticService = ServiceLocator.GetService<IHapticService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
+            highestTierRevealParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+        
 
         public void RefreshCoinLayouts()
         {
@@ -860,6 +872,7 @@ namespace Gameplay
             _selectedCoins.Clear();
             _selectedSlot = null;
             _boosterMode = BoosterMode.None;
+            _soundService.PlaySound(ClipName.CoinMove);
 
             for (var coinIndex = 0; coinIndex < transferredCoins.Count; coinIndex++)
             {
@@ -927,6 +940,7 @@ namespace Gameplay
                     if (IsDailyChallengeSlotCompleted(targetSlot))
                     {
                         targetSlot.Complete();
+                        _soundService.PlaySound(ClipName.SlotUnlock);
                         UpdateSlotType(
                             System.Array.IndexOf(slots, targetSlot),
                             SlotType.Completed,
@@ -1030,6 +1044,8 @@ namespace Gameplay
             var upgradedCoinCount = createsNewHighestTier ? 1 : 2;
             var coins = new List<CoinBase>(targetSlot.CoinCount);
             var coinStates = new List<CoinState>(targetSlot.CoinCount);
+            _soundService.PlaySound(ClipName.MergeStart);
+            targetSlot.PlayMergeParticle();
 
             for (var coinIndex = 0; coinIndex < targetSlot.CoinCount; coinIndex++)
             {
@@ -1062,6 +1078,7 @@ namespace Gameplay
                 var moveStartTime = moveStartOffset + coinIndex * MergeMoveDelay;
                 var punchScale = Vector3.Scale(coin.transform.localScale, MergePunchScale);
                 sequence.Insert(punchStartTime, coin.transform.DOPunchScale(punchScale, MergePunchDuration, 1));
+                sequence.InsertCallback(moveStartTime, _hapticService.HapticMin);
 
                 if (coin == mergingCoin)
                 {
@@ -1076,12 +1093,18 @@ namespace Gameplay
                     continue;
                 }
 
+                var shouldPlayMergingSound = (coinIndex + 1) % 2 == 0;
                 sequence.Insert(moveStartTime, coin.transform.DOLocalMove(targetPosition, MergeMoveDuration)
                     .SetEase(Ease.InBack));
                 sequence.Insert(moveStartTime + MergeMoveDuration,
                     coin.transform.DOScale(Vector3.zero, MergeScaleDownDuration).SetEase(Ease.InSine)
                         .OnComplete(() =>
                         {
+                            if (shouldPlayMergingSound)
+                            {
+                                _soundService.PlaySound(ClipName.MergingProcess);
+                            }
+
                             coin.transform.SetParent(null, false);
                             Destroy(coin.gameObject);
                         }));
@@ -1089,6 +1112,8 @@ namespace Gameplay
 
             sequence.OnComplete(() =>
             {
+                targetSlot.PlayMergedCoinParticle(mergingCoin.transform.position);
+                _soundService.PlaySound(ClipName.MergingProcess);
                 mergingCoin.gameObject.SetActive(false);
                 mergingCoin.transform.SetParent(null, false);
                 Destroy(mergingCoin.gameObject);
@@ -1121,6 +1146,7 @@ namespace Gameplay
                 upgradedTiers.Add(upgradedTier);
             }
 
+            _soundService.PlaySound(ClipName.Merged);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)targetSlot.GetNextCoinParent());
 
             for (var coinIndex = 0; coinIndex < upgradedCoins.Count; coinIndex++)
@@ -1137,7 +1163,12 @@ namespace Gameplay
 
             if (createsNewHighestTier)
             {
+                _hapticService.HapticLow();
                 PlayHighestTierReveal(upgradedCoins[0], upgradedTier);
+            }
+            else
+            {
+                _hapticService.HapticMin();
             }
 
             _mergingCoinStates.Remove(targetSlot);
@@ -1169,7 +1200,11 @@ namespace Gameplay
                 XpFlightStarted?.Invoke();
                 xpFlyAnimator.Play(
                     upgradedCoins[0].transform.position,
-                    () => FirstXpIconReachedTarget?.Invoke());
+                    () =>
+                    {
+                        _soundService.PlaySound(ClipName.StarCollect);
+                        FirstXpIconReachedTarget?.Invoke();
+                    });
                 onComplete(upgradedTiers);
             });
         }
@@ -1216,6 +1251,9 @@ namespace Gameplay
                 overlayRect.rect.center + Vector2.up * HighestTierRevealVerticalOffset);
             revealCoin.transform.SetAsLastSibling();
             revealCoin.transform.localScale = Vector3.zero;
+            highestTierRevealParticle.transform.position = revealCoin.transform.position;
+            highestTierRevealParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            highestTierRevealParticle.Play(true);
             _highestTierRevealCoin = revealCoin;
             _highestTierRevealAnimation = DOTween.Sequence()
                 .Append(revealCoin.transform
@@ -1237,6 +1275,7 @@ namespace Gameplay
         {
             _highestTierRevealAnimation?.Kill();
             _highestTierRevealAnimation = null;
+            highestTierRevealParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             if (_highestTierRevealCoin != null)
             {
@@ -1841,6 +1880,7 @@ namespace Gameplay
             }
 
             var groupId = topCoin.ObstacleGroupId;
+            var particlePosition = topCoin.transform.position;
             var revealedCoinCount = 0;
             for (var coinIndex = slot.CoinCount - 1;
                  coinIndex >= 0 && revealedCoinCount < HiddenGroupSize;
@@ -1852,9 +1892,15 @@ namespace Gameplay
                     break;
                 }
 
+                if (coin.IsHiddenGroupCenter)
+                {
+                    particlePosition = coin.transform.position;
+                }
                 coin.RevealHidden();
                 revealedCoinCount++;
             }
+
+            slot.PlayHiddenCoinRevealParticle(particlePosition);
         }
 
         private void AddStickyGroup(Slot slot, CoinBase topCoin)
@@ -1901,6 +1947,7 @@ namespace Gameplay
         private void ReduceIcedCountdowns()
         {
             var groups = new Dictionary<int, List<CoinBase>>();
+            var coinSlots = new Dictionary<CoinBase, Slot>();
             foreach (var slot in slots)
             {
                 for (var coinIndex = 0; coinIndex < slot.CoinCount; coinIndex++)
@@ -1918,16 +1965,31 @@ namespace Gameplay
                     }
 
                     group.Add(coin);
+                    coinSlots.Add(coin, slot);
                 }
             }
 
             foreach (var group in groups.Values)
             {
                 var countdown = group[0].IcedCountdown - 1;
+                var breakParticlePositions = new Dictionary<Slot, Vector3>();
                 foreach (var coin in group)
                 {
-                    if (countdown == 0) coin.BreakIce();
-                    else coin.SetIcedCountdown(countdown);
+                    if (countdown == 0)
+                    {
+                        coin.BreakIce();
+                        _soundService.PlaySound(ClipName.IceBreak);
+                        breakParticlePositions[coinSlots[coin]] = coin.transform.position;
+                    }
+                    else
+                    {
+                        coin.SetIcedCountdown(countdown);
+                    }
+                }
+
+                foreach (var breakParticlePosition in breakParticlePositions)
+                {
+                    breakParticlePosition.Key.PlayIceBreakParticle(breakParticlePosition.Value);
                 }
             }
         }
@@ -2291,6 +2353,7 @@ namespace Gameplay
                 return;
             }
 
+            _soundService.PlaySound(ClipName.FanBooster);
             StopAutoPlay();
             ResetSelection();
             if (_rewardedSlot != null)
@@ -2695,6 +2758,8 @@ namespace Gameplay
                     slotState.AutomaticUnlockLevel <= level)
                 {
                     slots[slotIndex].Unlock();
+                    _hapticService.HapticMin();
+                    _soundService.PlaySound(ClipName.SlotUnlock);
                     UpdateSlotType(slotIndex, SlotType.Unlocked, slotState.UnlockCoinCost);
                     hasUnlockedSlot = true;
                 }
@@ -2718,6 +2783,8 @@ namespace Gameplay
             }
 
             slot.Unlock();
+            _hapticService.HapticMin();
+            _soundService.PlaySound(ClipName.SlotUnlock);
             UpdateSlotType(slotIndex, SlotType.Unlocked, slotState.UnlockCoinCost);
             SetNextLockedSlotUnlockable();
             BoardStateChanged?.Invoke(CreateBoardState());
@@ -2732,6 +2799,8 @@ namespace Gameplay
             }
 
             slot.Unlock();
+            _hapticService.HapticMin();
+            _soundService.PlaySound(ClipName.SlotUnlock);
             _rentedSlot = slot;
             slot.SetRentalRemainingSeconds(boardConfig.RentableSlotDurationSeconds);
             _rentalCoroutine = StartCoroutine(ExpireRental(boardConfig.RentableSlotDurationSeconds));

@@ -512,7 +512,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   backgroundImage: {fileID: 875366052920596491}
   animationDuration: 0.3
-  animationType: 0
+  animationType: 5
   panel: {fileID: 8513994778510423982}
   fadeEndValue: 0.985
   shouldMoveBackgroundToParent: 0

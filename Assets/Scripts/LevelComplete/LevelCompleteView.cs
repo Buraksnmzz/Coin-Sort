@@ -39,6 +39,7 @@ namespace LevelComplete
         [SerializeField] private Sprite hiddenSprite;
         [SerializeField] private Sprite stickySprite;
         [SerializeField] private Sprite iceSprite;
+        [SerializeField] private ParticleSystem fireworkParticles;
 
         public event Action ClaimButtonClicked;
         public event Action ClaimX2ButtonClicked;
@@ -69,6 +70,7 @@ namespace LevelComplete
         {
             base.OnShown();
             AnimateVisuals();
+            fireworkParticles.Play();
         }
 
         protected override void OnDestroy()

@@ -4,6 +4,7 @@ using General;
 using General.EventDispatcher;
 using Gameplay;
 using SavedData;
+using Sound;
 using UI.General;
 using UI.Shop;
 
@@ -18,6 +19,7 @@ namespace LevelComplete
         private IAdsService _adsService;
         private ILevelProgressService _levelProgressService;
         private IEventDispatcherService _eventDispatcherService;
+        private ISoundService _soundService;
         private int _rewardCoins;
         private bool _isClaiming;
 
@@ -28,12 +30,14 @@ namespace LevelComplete
             _adsService = ServiceLocator.GetService<IAdsService>();
             _levelProgressService = ServiceLocator.GetService<ILevelProgressService>();
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             View.ClaimButtonClicked += OnClaimButtonClicked;
             View.ClaimX2ButtonClicked += OnClaimX2ButtonClicked;
         }
 
         public override void ViewShown()
         {
+            _soundService.PlaySound(ClipName.LevelComplete);
             var remoteConfigModel = _savedDataService.GetModel<RemoteConfigModel>();
             _rewardCoins = remoteConfigModel.winRewardCoins;
             _isClaiming = false;

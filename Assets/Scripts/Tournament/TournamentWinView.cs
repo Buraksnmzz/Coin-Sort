@@ -1,5 +1,7 @@
 using System;
 using DG.Tweening;
+using General;
+using Sound;
 using TMPro;
 using UI.General;
 using UnityEngine;
@@ -31,10 +33,12 @@ namespace Tournament
         public event Action OkClicked;
 
         private Sequence _animationSequence;
+        private ISoundService _soundService;
 
         protected override void Awake()
         {
             base.Awake();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             okButton.onClick.AddListener(OnOkClicked);
         }
 
@@ -118,7 +122,7 @@ namespace Tournament
             _animationSequence.Insert(
                 StepDelay * 2f,
                 goldImage.DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack));
-            _animationSequence.InsertCallback(StepDelay * 2f, goldParticle.Play);
+            _animationSequence.InsertCallback(StepDelay * 2f, PlayGoldRewardEffect);
             _animationSequence.Insert(StepDelay * 3f, playerScaleSequence);
             _animationSequence.Insert(
                 StepDelay * 4f,
@@ -126,6 +130,12 @@ namespace Tournament
             _animationSequence.Insert(
                 StepDelay * 5f,
                 okButton.transform.DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack));
+        }
+
+        private void PlayGoldRewardEffect()
+        {
+            goldParticle.Play();
+            _soundService.PlaySound(ClipName.DcWinView);
         }
     }
 }

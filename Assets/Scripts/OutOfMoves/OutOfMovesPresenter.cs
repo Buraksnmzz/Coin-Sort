@@ -6,6 +6,7 @@ using Lives;
 using OutOfLives;
 using SavedData;
 using Shop;
+using Sound;
 using UI.General;
 using UI.Shop;
 
@@ -18,6 +19,7 @@ namespace OutOfMoves
         private ILivesService _livesService;
         private ISavedDataService _savedDataService;
         private IAdsService _adsService;
+        private ISoundService _soundService;
 
         protected override void OnInitialize()
         {
@@ -26,6 +28,7 @@ namespace OutOfMoves
             _livesService = ServiceLocator.GetService<ILivesService>();
             _savedDataService = ServiceLocator.GetService<ISavedDataService>();
             _adsService = ServiceLocator.GetService<IAdsService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             View.CloseButtonClicked += OnCloseButtonClicked;
             View.ContinueWithCoinButtonClicked += OnContinueWithCoinButtonClicked;
             View.ContinueWithVideoButtonClicked += OnContinueWithVideoButtonClicked;
@@ -34,6 +37,7 @@ namespace OutOfMoves
 
         public override void ViewShown()
         {
+            _soundService.PlaySound(ClipName.LevelFail);
             View.RefreshOffer();
             View.SetCoinAmount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
         }

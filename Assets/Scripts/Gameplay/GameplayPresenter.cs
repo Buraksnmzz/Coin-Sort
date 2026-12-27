@@ -15,6 +15,7 @@ using OutOfMoves;
 using RateUs;
 using SavedData;
 using Shop;
+using Sound;
 using UI.General;
 using UI.RateUs;
 using UI.Settings;
@@ -39,6 +40,7 @@ namespace Gameplay
         private IBoosterService _boosterService;
         private IAdsService _adsService;
         private IIAPService _iapService;
+        private ISoundService _soundService;
         private int _currentBoardIndex;
         private BoardState _levelStartSnapshot;
         private Slot _rentSlot;
@@ -79,6 +81,7 @@ namespace Gameplay
             _boosterService = ServiceLocator.GetService<IBoosterService>();
             _adsService = ServiceLocator.GetService<IAdsService>();
             _iapService = ServiceLocator.GetService<IIAPService>();
+            _soundService = ServiceLocator.GetService<ISoundService>();
             _tournamentService = ServiceLocator.GetService<ITournamentService>();
             _dailyChallengeService = ServiceLocator.GetService<IDailyChallengeService>();
             _offerDisplayService = new OfferDisplayService();
@@ -130,6 +133,11 @@ namespace Gameplay
             _eventDispatcherService.AddListener<DailyChallengeContinuedSignal>(OnDailyChallengeContinued);
 
             ShowBoard();
+            if (!_dailyChallengeService.HasActiveDailyChallengeGame)
+            {
+                _levelProgressService.TrackLevelStart();
+            }
+
             _levelStartSnapshot = _levelProgressService.RestoreLevelStartBoardState(
                 _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel));
             RefreshLives();
@@ -189,6 +197,7 @@ namespace Gameplay
                     _isDailyChallengeFinished ||
                     _dailyChallengeDate != playedDate)
                 {
+                    _levelProgressService.TrackLevelStart();
                     StartDailyChallenge();
                 }
 
@@ -558,7 +567,9 @@ namespace Gameplay
                 return;
             }
 
+            View.PlayConfetti();
             View.SetLevelNumber(_levelProgressService.CurrentLevel);
+            _soundService.PlaySound(ClipName.LevelSuccess);
             _uiService.ShowPopup<LevelCompletePresenter>();
         }
 
@@ -690,6 +701,7 @@ namespace Gameplay
 
         private void CompleteLevelTransition()
         {
+            _levelProgressService.TrackLevelStart();
             _offerDisplayService.ShowForLevel(_levelProgressService.CurrentLevel, false);
             TryShowProgressiveOffer();
             var nextBoardIndex = _levelProgressService.GetBoardIndex();
@@ -1002,6 +1014,7 @@ namespace Gameplay
         {
             _isDailyChallengeFinished = true;
             View.StopAutoPlay();
+            _levelProgressService.TrackLevelEnd();
             _dailyChallengeService.CompletePlayedDay();
             _uiService.ShowPopup<DailyChallengeWinPresenter>();
         }

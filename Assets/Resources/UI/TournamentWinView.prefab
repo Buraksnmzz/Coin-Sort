@@ -1544,6 +1544,7 @@ MonoBehaviour:
   autoLoopButtonScaleDuration: 0.8
   okButton: {fileID: 9019199164157928129}
   coinPrizeText: {fileID: 5693257288177159968}
+  sharingPrizeText: {fileID: 0}
   headerImage: {fileID: 3064099168779363104}
   prizeImage: {fileID: 1221879667450232008}
   goldImage: {fileID: 5488326143905742183}
@@ -1657,6 +1658,46 @@ PrefabInstance:
     - target: {fileID: 198835997679715566, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
       propertyPath: playOnAwake
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 199129290115673994, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 199129290115673994, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingOrder
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 199452286821932348, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 199452286821932348, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingOrder
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 199641695163301554, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 199641695163301554, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingOrder
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 199641901152344226, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 199641901152344226, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingOrder
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 199687695193678144, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 199687695193678144, guid: 1f2720995bfcb4ee682cc9d60b2e7b21, type: 3}
+      propertyPath: m_SortingOrder
+      value: 100
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

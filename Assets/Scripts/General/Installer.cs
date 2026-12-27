@@ -77,9 +77,9 @@ public class Installer : MonoBehaviour
         ServiceLocator.Register<IDailyRewardService>(new DailyRewardService());
         ServiceLocator.Register<ILivesService>(new LivesService());
         ServiceLocator.Register<IBoardGenerationService>(new BoardGenerationService());
+        ServiceLocator.Register<IDailyChallengeService>(new DailyChallengeService());
         ServiceLocator.Register<ILevelProgressService>(new LevelProgressService());
         ServiceLocator.Register<IDynamicDifficultyService>(new DynamicDifficultyService());
-        ServiceLocator.Register<IDailyChallengeService>(new DailyChallengeService());
         ServiceLocator.Register<ITournamentService>(new TournamentService());
         var savedDataService = ServiceLocator.GetService<ISavedDataService>();
         if (!savedDataService.GetModel<SettingsModel>().IsNoAds)

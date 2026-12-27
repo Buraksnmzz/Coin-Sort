@@ -8,6 +8,21 @@ namespace Sound
         ShopPurchase,
         CoinIncrease,
         CoinCreate,
-        DailyChallengeReward
+        DailyChallengeReward,
+        CoinMove,
+        DealButton,
+        Hammer,
+        IceBreak,
+        LevelComplete,
+        Merged,
+        MergingProcess,
+        LevelSuccess,
+        LevelFail,
+        MergeStart,
+        StarCollect,
+        SlotUnlock,
+        DcWinView,
+        TournamentPlayersMoving,
+        FanBooster,
     }
 }

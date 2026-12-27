@@ -108,27 +108,27 @@ namespace GameConfig
         };
         public CatalogProduct progressiveTier1Reward = new CatalogProduct
         {
-            id = ProductIds.ProgressiveTier1, coins = 600, fans = 1, hands = 1, hammers = 1, unlimitedLivesDurationHours = 1
+            id = ProductIds.ProgressiveTier1, coins = 2000, fans = 2, hands = 2, hammers = 2, unlimitedLivesDurationHours = 2
         };
         public CatalogProduct progressiveTier2Reward = new CatalogProduct
         {
-            id = ProductIds.ProgressiveTier2, coins = 900, fans = 2, hands = 2, hammers = 2, unlimitedLivesDurationHours = 1
+            id = ProductIds.ProgressiveTier2, coins = 3500, fans = 3, hands = 3, hammers = 3, unlimitedLivesDurationHours = 3
         };
         public CatalogProduct progressiveTier3Reward = new CatalogProduct
         {
-            id = ProductIds.ProgressiveTier3, coins = 1200, fans = 3, hands = 3, hammers = 3, unlimitedLivesDurationHours = 2
+            id = ProductIds.ProgressiveTier3, coins = 6000, fans = 4, hands = 4, hammers = 4, unlimitedLivesDurationHours = 6
         };
         public CatalogProduct progressiveTier4Reward = new CatalogProduct
         {
-            id = ProductIds.ProgressiveTier4, coins = 1600, fans = 4, hands = 4, hammers = 4, unlimitedLivesDurationHours = 2
+            id = ProductIds.ProgressiveTier4, coins = 8000, fans = 6, hands = 6, hammers = 6, unlimitedLivesDurationHours = 12
         };
         public CatalogProduct progressiveTier5Reward = new CatalogProduct
         {
-            id = ProductIds.ProgressiveTier5, coins = 2100, fans = 5, hands = 5, hammers = 5, unlimitedLivesDurationHours = 3
+            id = ProductIds.ProgressiveTier5, coins = 15000, fans = 10, hands = 10, hammers = 10, unlimitedLivesDurationHours = 24
         };
         public CatalogProduct progressiveTier6Reward = new CatalogProduct
         {
-            id = ProductIds.ProgressiveTier6, coins = 2700, fans = 6, hands = 6, hammers = 6, unlimitedLivesDurationHours = 4
+            id = ProductIds.ProgressiveTier6, coins = 25000, fans = 18, hands = 18, hammers = 18, unlimitedLivesDurationHours = 36
         };
         public int unlockableSlotCoinCost = 600;
         public int rentableSlotCoinCost = 250;

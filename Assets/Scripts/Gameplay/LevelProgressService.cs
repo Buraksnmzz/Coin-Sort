@@ -1,6 +1,7 @@
 using General;
 using SavedData;
 using System.Collections.Generic;
+using DailyChallenge;
 using UnityEngine;
 
 namespace Gameplay
@@ -24,10 +25,13 @@ namespace Gameplay
         public int CurrentLevel => _model.CurrentLevel;
         public int CurrentBoardLevel => GetBoardLevel(_model.CurrentLevel);
         public float Progress => _model.ProgressPercentage / 100f;
+        
+        private readonly IDailyChallengeService _dailyChallengeService;
 
         public LevelProgressService()
         {
             _savedDataService = ServiceLocator.GetService<ISavedDataService>();
+            _dailyChallengeService = ServiceLocator.GetService<IDailyChallengeService>();
             _model = _savedDataService.GetModel<LevelProgressModel>();
         }
 
@@ -237,6 +241,8 @@ namespace Gameplay
 
         private void CompleteLevel(bool advancePhase)
         {
+            YoogoLabManager.LevelEnd(_model.CurrentLevel);
+            TrackLevelEnd();
             _model.CurrentLevel++;
             _model.ProgressPercentage = 0f;
 
@@ -244,7 +250,38 @@ namespace Gameplay
             {
                 _model.PhaseIndex++;
             }
+        }
+        
+        public void TrackLevelStart()
+        {
+            TrackLevelEvent(StringConstants.FirebaseEventLevelStart);
+        }
+        
+        public void TrackLevelEnd()
+        {
+            TrackLevelEvent(StringConstants.FirebaseEventLevelEnd);
+        }
 
+        private void TrackLevelEvent(string eventName)
+        {
+            var levelIndex = _dailyChallengeService.HasActiveDailyChallengeGame
+                ? _dailyChallengeService.GetPlayedLevelId()
+                : _model.CurrentLevel;
+
+            var mode = _dailyChallengeService.HasActiveDailyChallengeGame
+                ? StringConstants.FirebaseModeDaily
+                : StringConstants.FirebaseModeNormal;
+
+            YoogoLabManager.LogFirebaseEvent(
+                eventName,
+                StringConstants.FirebaseParamLevelId, GetLevelId(levelIndex),
+                StringConstants.FirebaseParamMode, mode);
+            Debug.Log(eventName + " " + GetLevelId(levelIndex) + " " + mode);
+        }
+        
+        private static string GetLevelId(int levelIndex)
+        {
+            return $"{StringConstants.FirebaseLevelIdPrefix}{levelIndex:D5}";
         }
 
         private static int GetPhaseCount(int tier, int phaseIndex)
