@@ -11262,6 +11262,8 @@ MonoBehaviour:
   handImage: {fileID: 4407268137618215988}
   boardGridLayoutGroup: {fileID: 5456331293022769345}
   boardImage: {fileID: 23858017301319961}
+  boardSpriteNormal: {fileID: 21300000, guid: 67948b637f81342dcb9b551b6c998c0f, type: 3}
+  boardSpriteSmall: {fileID: 21300000, guid: e8d06a984c09348daa4e2798c6b70d66, type: 3}
   gameplayVerticalLayoutGroup: {fileID: 2044238660462252387}
   tutorialHandOffset: {x: 0, y: 0, z: 0}
   infiniteLivesImage: {fileID: 2952472833545863703}

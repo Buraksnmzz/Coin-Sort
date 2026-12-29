@@ -149,6 +149,7 @@ namespace Gameplay
         private int _highlightedTutorialTargetSiblingIndex;
         private Transform _tutorialHandParent;
         private int _tutorialHandSiblingIndex;
+        private Image _tutorialHandImage;
         private Image _tutorialMask;
         private float _tutorialMaskDefaultAlpha;
         private IHapticService _hapticService;
@@ -176,7 +177,8 @@ namespace Gameplay
             tutorialMaskImage.SetActive(false);
             tutorialInfoText.gameObject.SetActive(false);
             handImage.gameObject.SetActive(false);
-            handImage.GetComponent<Image>().raycastTarget = false;
+            _tutorialHandImage = handImage.GetComponent<Image>();
+            _tutorialHandImage.raycastTarget = false;
             _tutorialHandParent = handImage.parent;
             _tutorialHandSiblingIndex = handImage.GetSiblingIndex();
             hammerHitParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -214,12 +216,21 @@ namespace Gameplay
             var boardRectTransform = (RectTransform)boardGridLayoutGroup.transform;
             var boardSize = boardRectTransform.rect.size;
             var scale = Mathf.Min(boardSize.x / _boardReferenceSize.x, boardSize.y / _boardReferenceSize.y);
+            var topInset = 0f;
+            if (boardImage.sprite == boardSpriteSmall && _isDailyChallenge)
+            {
+                var spriteSize = boardSpriteSmall.rect.size;
+                var spriteScale = Mathf.Min(boardSize.x / spriteSize.x, boardSize.y / spriteSize.y);
+                scale = spriteSize.x * spriteScale / _boardReferenceSize.x;
+                topInset = (boardSize.y - spriteSize.y * spriteScale) * 0.5f;
+            }
+
             boardGridLayoutGroup.cellSize = _boardReferenceCellSize * scale;
             boardGridLayoutGroup.spacing = _boardReferenceSpacing * scale;
             boardGridLayoutGroup.padding = new RectOffset(
                 Mathf.RoundToInt(_boardReferencePadding.left * scale),
                 Mathf.RoundToInt(_boardReferencePadding.right * scale),
-                Mathf.RoundToInt(_boardReferencePadding.top * scale),
+                Mathf.RoundToInt(topInset + _boardReferencePadding.top * scale),
                 Mathf.RoundToInt(_boardReferencePadding.bottom * scale));
             LayoutRebuilder.ForceRebuildLayoutImmediate(boardRectTransform);
             RefreshDealButtonLayout(boardSize);
@@ -228,10 +239,11 @@ namespace Gameplay
 
         private void RefreshDealButtonLayout(Vector2 boardSize)
         {
-            var spriteSize = boardImage.overrideSprite.rect.size;
+            var referenceSpriteSize = boardSpriteNormal.rect.size;
+            var spriteSize = boardImage.sprite.rect.size;
             var referenceSpriteScale = Mathf.Min(
-                dealButtonReferenceBoardSize.x / spriteSize.x,
-                dealButtonReferenceBoardSize.y / spriteSize.y);
+                dealButtonReferenceBoardSize.x / referenceSpriteSize.x,
+                dealButtonReferenceBoardSize.y / referenceSpriteSize.y);
             var boardSpriteScale = Mathf.Min(
                 boardSize.x / spriteSize.x,
                 boardSize.y / spriteSize.y);
@@ -240,7 +252,9 @@ namespace Gameplay
             dealButtonRectTransform.anchorMin = Vector2.one * 0.5f;
             dealButtonRectTransform.anchorMax = Vector2.one * 0.5f;
             dealButtonRectTransform.sizeDelta = dealButtonReferenceSize * scale;
-            dealButtonRectTransform.anchoredPosition = dealButtonReferencePosition * scale;
+            var position = dealButtonReferencePosition * scale;
+            position.y += (referenceSpriteSize.y - spriteSize.y) * boardSpriteScale * 0.5f;
+            dealButtonRectTransform.anchoredPosition = position;
         }
 
         private void Start()
@@ -456,7 +470,7 @@ namespace Gameplay
             }
 
             RestoreTutorialTarget();
-            handImage.gameObject.SetActive(false);
+            FadeOutTutorialHand(() => handImage.gameObject.SetActive(false));
             tutorialInfoText.gameObject.SetActive(false);
             if (IsTutorialMergeStep())
             {
@@ -519,11 +533,41 @@ namespace Gameplay
             SetTutorialMaskAlpha(_tutorialMaskDefaultAlpha);
             tutorialMaskImage.SetActive(true);
             tutorialInfoText.gameObject.SetActive(true);
-            handImage.gameObject.SetActive(true);
-            handImage.position = target.position + tutorialHandOffset;
             handImage.SetParent(panel, true);
             handImage.SetAsLastSibling();
             tutorialInfoText.SetText(message);
+
+            if (handImage.gameObject.activeSelf)
+                FadeOutTutorialHand(ShowAtTarget);
+            else
+                ShowAtTarget();
+
+            void ShowAtTarget()
+            {
+                handImage.position = target.position + tutorialHandOffset;
+                handImage.localScale = Vector3.one;
+                var color = _tutorialHandImage.color;
+                color.a = 0f;
+                _tutorialHandImage.color = color;
+                handImage.gameObject.SetActive(true);
+                _tutorialHandImage.DOFade(1f, 0.2f)
+                    .SetEase(Ease.OutQuad)
+                    .SetLink(gameObject)
+                    .OnComplete(() => handImage.DOScale(1.12f, 0.45f)
+                        .SetEase(Ease.InOutSine)
+                        .SetLoops(-1, LoopType.Yoyo)
+                        .SetLink(gameObject));
+            }
+        }
+
+        private void FadeOutTutorialHand(TweenCallback onComplete)
+        {
+            handImage.DOKill();
+            _tutorialHandImage.DOKill();
+            _tutorialHandImage.DOFade(0f, 0.15f)
+                .SetEase(Ease.InQuad)
+                .SetLink(gameObject)
+                .OnComplete(onComplete);
         }
 
         private void SetTutorialMaskAlpha(float alpha)
@@ -541,6 +585,7 @@ namespace Gameplay
         public void SetDailyChallengeBoard(DailyChallengePuzzleData puzzle)
         {
             _isDailyChallenge = true;
+            boardImage.sprite = puzzle.BoardSize == DailyChallengeBoardSize.Small ? boardSpriteSmall : boardSpriteNormal;
             board.SetDailyChallengeMode(true);
             SetTopbarChildrenActive(false);
             normalLevelInfo.SetActive(false);
@@ -569,6 +614,7 @@ namespace Gameplay
         public void SetNormalGameplayMode()
         {
             _isDailyChallenge = false;
+            boardImage.sprite = boardSpriteNormal;
             board.SetDailyChallengeMode(false);
             SetTopbarChildrenActive(true);
             normalLevelInfo.SetActive(true);
@@ -856,6 +902,8 @@ namespace Gameplay
             RestoreTutorialTarget();
             _isTutorialActive = false;
             tutorialMaskImage.SetActive(false);
+            handImage.DOKill();
+            _tutorialHandImage.DOKill();
             handImage.gameObject.SetActive(false);
             handImage.SetParent(_tutorialHandParent, true);
             handImage.SetSiblingIndex(_tutorialHandSiblingIndex);
