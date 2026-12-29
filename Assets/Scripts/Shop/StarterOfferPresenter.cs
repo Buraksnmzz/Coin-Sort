@@ -26,7 +26,8 @@ namespace Shop
 
         public override void ViewShown()
         {
-            if (!_iapService.IsInitialized ||
+            var settings = _savedDataService.GetModel<SettingsModel>();
+            if (!_iapService.IsInitialized || settings.StarterOfferPurchased ||
                 System.Array.Exists(ProductIds.StarterOfferIds, _iapService.IsPurchased))
             {
                 _uiService.HidePopup<StarterOfferPresenter>();

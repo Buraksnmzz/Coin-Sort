@@ -99,6 +99,10 @@ namespace IAP
             var options = new InitializationOptions().SetEnvironmentName("production");
             //var options = new InitializationOptions().SetEnvironmentName("test");
             await UnityServices.InitializeAsync(options);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR && (UNITY_ANDROID || UNITY_IOS)
+            UnityIAPServices.SetStoreAsDefault(nameof(AppStore.fake));
+            Debug.Log("[IAP] Mobile development build: using Unity Fake Store.");
+#endif
             var module = StandardPurchasingModule.Instance();
             var builder = ConfigurationBuilder.Instance(module);
 

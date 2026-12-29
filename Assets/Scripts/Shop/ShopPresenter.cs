@@ -37,6 +37,7 @@ namespace Shop
             _progressiveOfferService = new ProgressiveOfferService();
             View.CurrentOfferPurchased += OnCurrentOfferPurchased;
             View.OfferRefreshRequested += OnOfferRefreshRequested;
+            View.Closed += OnClosed;
         }
 
         private void OnShopRewardClosed(ShopRewardClosedSignal shopRewardClosedSignal)
@@ -79,6 +80,7 @@ namespace Shop
         {
             View.CurrentOfferPurchased -= OnCurrentOfferPurchased;
             View.OfferRefreshRequested -= OnOfferRefreshRequested;
+            View.Closed -= OnClosed;
             if (_eventDispatcherService != null)
             {
                 _eventDispatcherService.RemoveListener<RewardGivenSignal>(OnRewardGiven);
@@ -153,5 +155,14 @@ namespace Shop
             _lastOfferRefreshSecond = currentSecond;
             RefreshOffers();
         }
+
+        private void OnClosed()
+        {
+            _eventDispatcherService.Dispatch(new ShopClosedSignal());
+        }
+    }
+
+    public sealed class ShopClosedSignal : ISignal
+    {
     }
 }

@@ -101,6 +101,7 @@ namespace Shop
             EventDispatcherService.Dispatch(new CoinChangedSignal());
             EventDispatcherService.Dispatch(new BoosterAmountChangedSignal());
             EventDispatcherService.Dispatch(new RewardGivenSignal(transform));
+            Purchased?.Invoke();
         }
 
         protected virtual bool GrantsNoAds(CatalogProduct reward)

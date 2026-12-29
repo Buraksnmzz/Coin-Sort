@@ -41,7 +41,7 @@ namespace Shop
                 return OfferDisplayResult.None;
             }
 
-            if (!IsStarterOfferPurchased() && level >= StarterFirstLevel &&
+            if (!IsStarterOfferPurchased(settings) && level >= StarterFirstLevel &&
                 (isNewSession || !settings.StarterOfferFirstShown))
             {
                 if (_uiService.ShowPopup<StarterOfferPresenter>() != null)
@@ -55,9 +55,10 @@ namespace Shop
             return OfferDisplayResult.None;
         }
 
-        private bool IsStarterOfferPurchased()
+        private bool IsStarterOfferPurchased(SettingsModel settings)
         {
-            return System.Array.Exists(ProductIds.StarterOfferIds, _iapService.IsPurchased);
+            return settings.StarterOfferPurchased ||
+                   System.Array.Exists(ProductIds.StarterOfferIds, _iapService.IsPurchased);
         }
     }
 }

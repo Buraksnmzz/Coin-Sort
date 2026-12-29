@@ -1604,6 +1604,30 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2667787900749096766}
     m_Modifications:
+    - target: {fileID: 1726087818698447942, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2072952444542292074, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2228922229099973744, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2361229240421217203, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3946166092411836034, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4508361416762349771, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5256810390625064661, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -1647,6 +1671,22 @@ PrefabInstance:
     - target: {fileID: 6856222786571316383, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
       propertyPath: m_Name
       value: SlotUnlockParticle
+      objectReference: {fileID: 0}
+    - target: {fileID: 7208698036496222689, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7334037858478618183, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7520350451669801521, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8226313471813942163, guid: 1799b445bc61742c69f14140dca6f9d7, type: 3}
+      propertyPath: playOnAwake
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

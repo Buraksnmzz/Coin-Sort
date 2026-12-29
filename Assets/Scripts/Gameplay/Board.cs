@@ -23,7 +23,6 @@ namespace Gameplay
         private const float HardDealHardness = 1f;
         private const float AutoMergeDealValue = 0.5f;
         private const int MaximumAutoMergeCandidates = 4;
-        private const float ShuffleCoinDelay = 0.01f;
         private const float ShuffleScaleDuration = 0.2f;
         private const float TransferCoinDelay = 0.025f;
         private const float MergePunchDelay = 0.05f;
@@ -101,6 +100,7 @@ namespace Gameplay
         private Slot _selectedSlot;
         private Sequence _selectionAnimation;
         private Sequence _dealAnimation;
+        private Sequence _shuffleAnimation;
         private Sequence _rewardedSpawnAnimation;
         private Sequence _highestTierRevealAnimation;
         private CoinBase _highestTierRevealCoin;
@@ -140,6 +140,7 @@ namespace Gameplay
         public event System.Action XpFlightStarted;
         public event System.Action FirstXpIconReachedTarget;
         public event System.Action<bool> DailyChallengeMoveCompleted;
+        public event System.Action<bool> CoinStackSelectionChanged;
         public event System.Action<Slot> SlotSelected;
         public event System.Action<Slot, Slot> SlotMoveStarted;
         public event System.Action<Slot, Slot> SlotMoveCompleted;
@@ -250,6 +251,7 @@ namespace Gameplay
         public void Initialize(BoardState boardState)
         {
             CancelDealAnimation();
+            CancelShuffleAnimation();
             CancelRewardedSpawnAnimation();
             CancelSlotAnimations();
             CancelHighestTierRevealAnimation();
@@ -330,6 +332,7 @@ namespace Gameplay
         private void OnDestroy()
         {
             CancelDealAnimation();
+            CancelShuffleAnimation();
             CancelSlotAnimations();
             CancelHighestTierRevealAnimation();
             StopAutoPlay();
@@ -388,6 +391,7 @@ namespace Gameplay
                 SelectTopStack(slot);
                 if (_selectedSlot == slot)
                 {
+                    CoinStackSelectionChanged?.Invoke(true);
                     SlotSelected?.Invoke(slot);
                 }
                 return;
@@ -777,6 +781,7 @@ namespace Gameplay
 
             _selectedCoins.Clear();
             _selectedSlot = null;
+            CoinStackSelectionChanged?.Invoke(false);
             _boosterMode = BoosterMode.None;
 
             sequence.OnComplete(() =>
@@ -871,6 +876,7 @@ namespace Gameplay
             _transferringCoins.Add(targetSlot, transferredCoins);
             _selectedCoins.Clear();
             _selectedSlot = null;
+            CoinStackSelectionChanged?.Invoke(false);
             _boosterMode = BoosterMode.None;
             _soundService.PlaySound(ClipName.CoinMove);
 
@@ -1390,7 +1396,7 @@ namespace Gameplay
 
         private void ExecuteDealStrategy(IDealStrategy strategy)
         {
-            if (IsAnimating || _rewardedClaimPending)
+            if (IsAnimating || _rewardedClaimPending || _selectedSlot != null)
             {
                 return;
             }
@@ -1654,8 +1660,7 @@ namespace Gameplay
                 return;
             }
 
-            var spawnPosition = dealCoinSpawnPoint.TransformPoint(dealCoinSpawnPoint.rect.center) +
-                                Vector3.up * _selectionLiftOffset;
+            var spawnPosition = GetDealCoinSpawnPosition();
             _isBoardAnimating = true;
             _dealAnimation = DOTween.Sequence();
 
@@ -2411,41 +2416,62 @@ namespace Gameplay
 
         private void AnimateShuffle(BoardState shuffledBoardState)
         {
-            var coins = new List<CoinBase>();
+            var coins = new List<ShuffleCoin>();
 
             foreach (var slot in slots)
             {
                 for (var coinIndex = 0; coinIndex < slot.CoinCount; coinIndex++)
                 {
-                    coins.Add(slot.GetCoin(coinIndex));
+                    var reverseCoinIndex = slot.CoinCount - coinIndex - 1;
+                    coins.Add(new ShuffleCoin(slot.GetCoin(coinIndex), reverseCoinIndex * TransferCoinDelay));
                 }
             }
 
             _isBoardAnimating = true;
-            var scaleDownSequence = DOTween.Sequence();
+            var spawnPosition = GetDealCoinSpawnPosition();
+            _shuffleAnimation = DOTween.Sequence();
 
-            foreach (var coin in coins)
+            foreach (var shuffleCoin in coins)
             {
-                scaleDownSequence.Join(coin.transform.DOScale(Vector3.zero, ShuffleScaleDuration));
+                var coin = shuffleCoin.Coin;
+                coin.transform.SetParent(selectedCoinParent, true);
+                coin.SetIgnoredByLayout(true);
+                _shuffleAnimation.Insert(
+                    shuffleCoin.StartTime,
+                    coin.MoveTo(spawnPosition, _transferAnimationDuration * 1.2f));
             }
 
-            scaleDownSequence.OnComplete(() => MoveShuffledCoins(shuffledBoardState, coins));
+            _shuffleAnimation.OnComplete(() =>
+            {
+                var collectedCoins = new List<CoinBase>(coins.Count);
+                foreach (var shuffleCoin in coins)
+                {
+                    collectedCoins.Add(shuffleCoin.Coin);
+                }
+
+                MoveShuffledCoins(shuffledBoardState, collectedCoins, spawnPosition);
+            });
         }
 
-        private void MoveShuffledCoins(BoardState shuffledBoardState, List<CoinBase> coins)
+        private void MoveShuffledCoins(
+            BoardState shuffledBoardState,
+            List<CoinBase> coins,
+            Vector3 spawnPosition)
         {
             var shuffledCoins = new List<ShuffleCoin>();
 
             for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
             {
-                foreach (var coinState in shuffledBoardState.Slots[slotIndex].Coins)
+                var slot = slots[slotIndex];
+                var coinStates = shuffledBoardState.Slots[slotIndex].Coins;
+
+                for (var coinIndex = 0; coinIndex < coinStates.Count; coinIndex++)
                 {
-                    var coin = GetMatchingCoin(coins, coinState);
+                    var coin = GetMatchingCoin(coins, coinStates[coinIndex]);
                     coins.Remove(coin);
-                    var sourcePosition = coin.transform.position;
-                    coin.transform.SetParent(slots[slotIndex].GetNextCoinParent(), true);
+                    coin.transform.SetParent(slot.GetNextCoinParent(), true);
                     coin.SetIgnoredByLayout(false);
-                    shuffledCoins.Add(new ShuffleCoin(coin, sourcePosition));
+                    shuffledCoins.Add(new ShuffleCoin(coin, coinIndex * TransferCoinDelay));
                 }
             }
 
@@ -2459,30 +2485,51 @@ namespace Gameplay
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
             }
 
-            var sequence = DOTween.Sequence();
-
-            for (var coinIndex = 0; coinIndex < shuffledCoins.Count; coinIndex++)
+            _shuffleAnimation = DOTween.Sequence();
+            foreach (var shuffledCoin in shuffledCoins)
             {
-                var shuffledCoin = shuffledCoins[coinIndex];
                 var targetPosition = shuffledCoin.Coin.transform.position;
                 shuffledCoin.Coin.SetIgnoredByLayout(true);
-                shuffledCoin.Coin.transform.position = shuffledCoin.SourcePosition;
-                var startTime = coinIndex * ShuffleCoinDelay;
-                sequence.Insert(startTime, shuffledCoin.Coin.transform.DOScale(Vector3.one, ShuffleScaleDuration));
-                sequence.Insert(startTime, shuffledCoin.Coin.MoveTo(targetPosition, ShuffleScaleDuration));
+                shuffledCoin.Coin.transform.position = spawnPosition;
+                _shuffleAnimation.Insert(
+                    shuffledCoin.StartTime,
+                    shuffledCoin.Coin.MoveTo(targetPosition, _transferAnimationDuration * 1.2f));
             }
 
-            sequence.OnComplete(() =>
+            _shuffleAnimation.OnComplete(() =>
             {
                 foreach (var shuffledCoin in shuffledCoins)
                 {
                     shuffledCoin.Coin.SetIgnoredByLayout(false);
                 }
 
+                foreach (var slot in slots)
+                {
+                    RevealTopHiddenCoins(slot);
+                }
+
                 UpdateRetiredCoins();
+                _shuffleAnimation = null;
                 _isBoardAnimating = false;
                 BoardStateChanged?.Invoke(CreateBoardState());
             });
+        }
+
+        private Vector3 GetDealCoinSpawnPosition()
+        {
+            return dealCoinSpawnPoint.TransformPoint(dealCoinSpawnPoint.rect.center) +
+                   Vector3.up * _selectionLiftOffset;
+        }
+
+        private void CancelShuffleAnimation()
+        {
+            if (_shuffleAnimation == null)
+            {
+                return;
+            }
+
+            _shuffleAnimation.Kill();
+            _shuffleAnimation = null;
         }
 
         private static CoinBase GetMatchingCoin(List<CoinBase> coins, CoinState coinState)
@@ -3246,6 +3293,7 @@ namespace Gameplay
 
             _selectedCoins.Clear();
             _selectedSlot = null;
+            CoinStackSelectionChanged?.Invoke(false);
         }
 
         private void ResetSelection()
@@ -3272,12 +3320,12 @@ namespace Gameplay
         private readonly struct ShuffleCoin
         {
             public CoinBase Coin { get; }
-            public Vector3 SourcePosition { get; }
+            public float StartTime { get; }
 
-            public ShuffleCoin(CoinBase coin, Vector3 sourcePosition)
+            public ShuffleCoin(CoinBase coin, float startTime)
             {
                 Coin = coin;
-                SourcePosition = sourcePosition;
+                StartTime = startTime;
             }
         }
 

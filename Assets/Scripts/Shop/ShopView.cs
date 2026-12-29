@@ -20,6 +20,7 @@ namespace Shop
         [SerializeField] private Button closeButton;
 
         public event System.Action OfferRefreshRequested;
+        public event System.Action Closed;
 
         private void Update()
         {
@@ -29,6 +30,12 @@ namespace Shop
         private void Start()
         {
             closeButton.onClick.AddListener(Hide);
+        }
+
+        protected override void OnHidden()
+        {
+            base.OnHidden();
+            Closed?.Invoke();
         }
 
         public void PlayCoinFly(int totalCoins, Transform startTransform)

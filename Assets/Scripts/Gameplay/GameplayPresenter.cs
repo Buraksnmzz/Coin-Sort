@@ -129,6 +129,7 @@ namespace Gameplay
             _eventDispatcherService.AddListener<BoosterUnlockClosedSignal>(OnBoosterUnlockClosed);
             _eventDispatcherService.AddListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             _eventDispatcherService.AddListener<StarterOfferClosedSignal>(OnStarterOfferClosed);
+            _eventDispatcherService.AddListener<ShopClosedSignal>(OnShopClosed);
             _eventDispatcherService.AddListener<TournamentProgressContinuedSignal>(OnTournamentProgressContinued);
             _eventDispatcherService.AddListener<DailyChallengeContinuedSignal>(OnDailyChallengeContinued);
 
@@ -296,9 +297,15 @@ namespace Gameplay
             _eventDispatcherService.RemoveListener<BoosterUnlockClosedSignal>(OnBoosterUnlockClosed);
             _eventDispatcherService.RemoveListener<LevelCompleteContinuedSignal>(OnLevelCompleteContinued);
             _eventDispatcherService.RemoveListener<StarterOfferClosedSignal>(OnStarterOfferClosed);
+            _eventDispatcherService.RemoveListener<ShopClosedSignal>(OnShopClosed);
             _eventDispatcherService.RemoveListener<TournamentProgressContinuedSignal>(OnTournamentProgressContinued);
             _eventDispatcherService.RemoveListener<DailyChallengeContinuedSignal>(OnDailyChallengeContinued);
             base.Cleanup();
+        }
+
+        private void OnShopClosed(ShopClosedSignal _)
+        {
+            View.RefreshLayout();
         }
 
         private void OnNextBoardButtonClicked()

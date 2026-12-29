@@ -89,6 +89,8 @@ namespace Gameplay
         [SerializeField] private Transform handImage;
         [SerializeField] private GridLayoutGroup boardGridLayoutGroup;
         [SerializeField] private Image boardImage;
+        [SerializeField] private Sprite boardSpriteNormal;
+        [SerializeField] private Sprite boardSpriteSmall;
         private readonly Vector2 _boardReferenceSize = new Vector2(720f, 1110f);
         private readonly Vector2 _boardReferenceCellSize = new Vector2(105f, 250f);
         private readonly Vector2 _boardReferenceSpacing = new Vector2(16f, 25f);
@@ -183,6 +185,11 @@ namespace Gameplay
         public override void Show()
         {
             base.Show();
+            RefreshLayout();
+        }
+
+        public void RefreshLayout()
+        {
             StartCoroutine(RefreshBoardLayoutAfterShow());
         }
 
@@ -400,6 +407,8 @@ namespace Gameplay
             board.FirstXpIconReachedTarget += OnFirstXpIconReachedTarget;
             board.DailyChallengeMoveCompleted -= OnDailyChallengeMoveCompleted;
             board.DailyChallengeMoveCompleted += OnDailyChallengeMoveCompleted;
+            board.CoinStackSelectionChanged -= OnCoinStackSelectionChanged;
+            board.CoinStackSelectionChanged += OnCoinStackSelectionChanged;
             board.SlotSelected -= OnTutorialSlotSelected;
             board.SlotSelected += OnTutorialSlotSelected;
             board.SlotMoveStarted -= OnTutorialSlotMoveStarted;
@@ -835,7 +844,6 @@ namespace Gameplay
 
         private void OnDealButtonClicked()
         {
-            _soundService.PlaySound(ClipName.DealButton);
             board.Deal();
             if (_isTutorialActive && _tutorialStepIndex == TutorialSlotSequence.Length)
             {
@@ -920,7 +928,13 @@ namespace Gameplay
 
         private void OnDealExecuted(DealStrategyType dealStrategyType)
         {
+            _soundService.PlaySound(ClipName.DealButton);
             debugDealtTypeText.SetText(dealStrategyType.ToString());
+        }
+
+        private void OnCoinStackSelectionChanged(bool isSelected)
+        {
+            dealButton.interactable = !isSelected && !_isDailyChallenge;
         }
 
         private void OnDailyChallengeMoveCompleted(bool solved)

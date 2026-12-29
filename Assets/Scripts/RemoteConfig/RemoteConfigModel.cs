@@ -45,7 +45,7 @@ namespace GameConfig
             hands = 1,
             hammers = 1,
             unlimitedLivesDurationHours = 1,
-            removeAds = true
+            removeAds = false
         };
         public CatalogProduct proPackReward = new CatalogProduct
         {
@@ -55,7 +55,7 @@ namespace GameConfig
             hands = 2,
             hammers = 2,
             unlimitedLivesDurationHours = 2,
-            removeAds = true
+            removeAds = false
         };
         public CatalogProduct masterPackReward = new CatalogProduct
         {
@@ -65,7 +65,7 @@ namespace GameConfig
             hands = 4,
             hammers = 4,
             unlimitedLivesDurationHours = 6,
-            removeAds = true
+            removeAds = false
         };
         public CatalogProduct championPackReward = new CatalogProduct
         {
@@ -75,7 +75,7 @@ namespace GameConfig
             hands = 10,
             hammers = 10,
             unlimitedLivesDurationHours = 12,
-            removeAds = true
+            removeAds = false
         };
         public CatalogProduct endGameOfferReward = new CatalogProduct
         {
