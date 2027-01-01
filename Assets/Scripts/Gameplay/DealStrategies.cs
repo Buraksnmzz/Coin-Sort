@@ -26,12 +26,14 @@ namespace Gameplay
         public Slot[] Slots { get; }
         public int SlotCapacity { get; }
         public int MaxTier { get; }
+        public int? NormalLevel { get; }
 
-        public DealContext(Slot[] slots, int slotCapacity, int maxTier)
+        public DealContext(Slot[] slots, int slotCapacity, int maxTier, int? normalLevel = null)
         {
             Slots = slots;
             SlotCapacity = slotCapacity;
             MaxTier = maxTier;
+            NormalLevel = normalLevel;
         }
     }
 
@@ -987,6 +989,8 @@ namespace Gameplay
 
     internal static class DealStrategyUtility
     {
+        private const int PriorityHighTierCount = 7;
+
         public static Board.DealPlan CreateBasicPlan(DealContext context, bool easy)
         {
             var minTier = GetMinTier(context.MaxTier);
@@ -999,10 +1003,16 @@ namespace Gameplay
 
             OrderSlots(availableSlots, context.MaxTier, easy);
             Slot skippedSlot = null;
+            var prioritizeHighTier = context.NormalLevel is 2 or 3;
 
             if (availableSlots.Count > 1)
             {
                 var skippedIndex = easy ? 0 : Random.Range(0, availableSlots.Count);
+                if (prioritizeHighTier)
+                {
+                    skippedIndex = ChoosePriorityDealSkip(availableSlots, context.SlotCapacity, skippedIndex);
+                }
+
                 skippedSlot = availableSlots[skippedIndex];
                 availableSlots.RemoveAt(skippedIndex);
             }
@@ -1012,12 +1022,32 @@ namespace Gameplay
             var distributionCount = Mathf.Max(tierCount, availableSlots.Count);
             var stacks = new List<Board.DealStack>(distributionCount);
 
+            if (prioritizeHighTier)
+            {
+                var remaining = PriorityHighTierCount;
+                for (var offset = 0; offset < availableSlots.Count && remaining > 0; offset++)
+                {
+                    var slot = availableSlots[(tierCount - 1 + offset) % availableSlots.Count];
+                    var count = Mathf.Min(remaining, slot.AvailableCoinCapacity(context.SlotCapacity));
+                    stacks.Add(new Board.DealStack(highestDealableTier, count, slot));
+                    remaining -= count;
+                }
+            }
+
             for (var index = 0; index < distributionCount; index++)
             {
                 var tier = minTier + index % tierCount;
+                if (prioritizeHighTier && tier == highestDealableTier)
+                {
+                    continue;
+                }
+
                 var slot = availableSlots[index % availableSlots.Count];
                 var capacity = slot.AvailableCoinCapacity(context.SlotCapacity) - GetPlannedCoinCount(stacks, slot);
-                var count = Mathf.Min(GetDealCount(tier, context.MaxTier), capacity);
+                var dealCount = context.NormalLevel is >= 1 and <= 3
+                    ? GetEarlyLevelDealCount(tier, minTier, highestDealableTier, prioritizeHighTier)
+                    : GetDealCount(tier, context.MaxTier);
+                var count = Mathf.Min(dealCount, capacity);
 
                 if (count > 0)
                 {
@@ -1026,6 +1056,25 @@ namespace Gameplay
             }
 
             return new Board.DealPlan(context.MaxTier, skippedSlot, stacks);
+        }
+
+        private static int ChoosePriorityDealSkip(List<Slot> slots, int slotCapacity, int preferredIndex)
+        {
+            var totalCapacity = 0;
+            var smallestIndex = preferredIndex;
+            for (var index = 0; index < slots.Count; index++)
+            {
+                var capacity = slots[index].AvailableCoinCapacity(slotCapacity);
+                totalCapacity += capacity;
+                if (capacity < slots[smallestIndex].AvailableCoinCapacity(slotCapacity))
+                {
+                    smallestIndex = index;
+                }
+            }
+
+            return totalCapacity - slots[preferredIndex].AvailableCoinCapacity(slotCapacity) >= PriorityHighTierCount
+                ? preferredIndex
+                : smallestIndex;
         }
 
         public static void ApplyHard(Board.DealPlan plan, DealContext context)
@@ -1279,6 +1328,21 @@ namespace Gameplay
             var baseMin = 9 * ((maxTier - 6) / 9) + 1;
             var remainder = maxTier % 9;
             return baseMin + (remainder == 4 || remainder == 5 ? 1 : 0);
+        }
+
+        private static int GetEarlyLevelDealCount(int tier, int minTier, int highestDealableTier, bool prioritizeHighTier)
+        {
+            if (tier == highestDealableTier)
+            {
+                return Random.Range(3, 5);
+            }
+
+            if (tier > minTier && tier == highestDealableTier - 1)
+            {
+                return prioritizeHighTier ? Random.Range(3, 5) : Random.Range(5, 7);
+            }
+
+            return Random.Range(1, 3);
         }
 
         private static int GetDealCount(int tier, int maxTier)

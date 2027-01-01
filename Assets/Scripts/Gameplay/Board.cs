@@ -1396,7 +1396,8 @@ namespace Gameplay
                 return;
             }
 
-            var deal = strategy.CreatePlan(new DealContext(slots, slotCapacity, GetHighestTier()));
+            int? normalLevel = _isDailyChallenge ? null : ServiceLocator.GetService<ILevelProgressService>().CurrentLevel;
+            var deal = strategy.CreatePlan(new DealContext(slots, slotCapacity, GetHighestTier(), normalLevel));
 
             if (deal == null)
             {
