@@ -14,6 +14,7 @@ namespace Gameplay
         BoardState RestoreLevelStartBoardState(BoardState generatedBoardState);
         void SaveLevelStartBoardState(BoardState boardState);
         void SaveBoardState(BoardState boardState);
+        void UpdateRentalRemainingSeconds(int slotIndex, float remainingSeconds);
         void ResetLevelProgress();
         void TrackLevelStart();
         void TrackLevelEnd();

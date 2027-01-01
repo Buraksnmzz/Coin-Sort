@@ -25,9 +25,9 @@ namespace Gameplay
             _remoteConfigModel = ServiceLocator.GetService<ISavedDataService>().GetModel<RemoteConfigModel>();
         }
 
-        public BoardState CreateBoard(int boardIndex, int currentLevel)
+        public BoardState CreateBoard(int boardIndex, int boardLevel, int currentLevel)
         {
-            var slots = CreateSlots(boardIndex, currentLevel);
+            var slots = CreateSlots(boardIndex, boardLevel, currentLevel);
             var slotDefinitions = GetSlotDefinitions(boardIndex);
             var tierOffset = GetTierOffset(boardIndex);
 
@@ -44,13 +44,13 @@ namespace Gameplay
             return new BoardState(boardIndex, slots);
         }
 
-        private SlotState[] CreateSlots(int boardIndex, int currentLevel)
+        private SlotState[] CreateSlots(int boardIndex, int boardLevel, int currentLevel)
         {
             var slots = new SlotState[_boardConfig.SlotCount];
             var initialUnlockedSlotCount = boardIndex == 1
                 ? _boardConfig.BoardOneInitialUnlockedSlotCount
                 : _boardConfig.SubsequentBoardsInitialUnlockedSlotCount;
-            var slotUnlockLevels = _levelConfig.GetSlotUnlockLevels(boardIndex);
+            var slotUnlockLevels = _levelConfig.GetSlotUnlockLevels(boardIndex, currentLevel - boardLevel);
             var unlockedSlotCount = GetUnlockedSlotCount(initialUnlockedSlotCount, slotUnlockLevels, currentLevel);
 
             for (var slotIndex = 0; slotIndex < slots.Length; slotIndex++)
@@ -149,7 +149,8 @@ namespace Gameplay
 
                 for (var coinIndex = 0; coinIndex < coinStack.Count; coinIndex++)
                 {
-                    coins.Add(new CoinState(tier, coinType));
+                    var isHiddenGroupEnd = coinStack.IsHidden && coinIndex == coinStack.Count - 1;
+                    coins.Add(new CoinState(tier, coinType, isHiddenGroupEnd));
                 }
             }
 

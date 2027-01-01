@@ -240,11 +240,11 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2026057615102680926}
+  m_Father: {fileID: 674895783431832903}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 86.99999, y: 0}
+  m_AnchoredPosition: {x: 92.1, y: 0}
   m_SizeDelta: {x: 133, y: 113}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4922277264212752383
@@ -465,11 +465,11 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 466475901877611228}
+  m_Father: {fileID: 859668050564349677}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -208}
+  m_AnchoredPosition: {x: 0, y: 92}
   m_SizeDelta: {x: 514, y: 227}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1009880854264453712
@@ -542,6 +542,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2026057615102680926}
+  - {fileID: 3434427197730869588}
   - {fileID: 1728219159047504410}
   - {fileID: 4895455311803508752}
   - {fileID: 3451103919742724495}
@@ -725,6 +726,7 @@ GameObject:
   - component: {fileID: 466475901877611228}
   - component: {fileID: 5336429392242856396}
   - component: {fileID: 8766544212230072160}
+  - component: {fileID: 6292982348141990591}
   m_Layer: 5
   m_Name: HeaderGlow
   m_TagString: Untagged
@@ -743,8 +745,7 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2711173129818611922}
+  m_Children: []
   m_Father: {fileID: 859668050564349677}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -790,6 +791,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6292982348141990591
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1721726688425804094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7471762938424350a78129e8059d3234, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1925231970432107263
 GameObject:
   m_ObjectHideFlags: 0
@@ -2256,6 +2269,7 @@ GameObject:
   - component: {fileID: 2026057615102680926}
   - component: {fileID: 4684798607253398858}
   - component: {fileID: 8206170960713555215}
+  - component: {fileID: 8598387290059388829}
   m_Layer: 5
   m_Name: Image
   m_TagString: Untagged
@@ -2274,8 +2288,7 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 3434427197730869588}
+  m_Children: []
   m_Father: {fileID: 674895783431832903}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -2321,6 +2334,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8598387290059388829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8319556746440708337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7471762938424350a78129e8059d3234, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &1207619541879363427
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2825,7 +2850,10 @@ PrefabInstance:
       insertIndex: 0
       addedObject: {fileID: 466475901877611228}
     - targetCorrespondingSourceObject: {fileID: 1621151885550989746, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}
-      insertIndex: 3
+      insertIndex: 1
+      addedObject: {fileID: 2711173129818611922}
+    - targetCorrespondingSourceObject: {fileID: 1621151885550989746, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}
+      insertIndex: 4
       addedObject: {fileID: 674895783431832903}
     - targetCorrespondingSourceObject: {fileID: 1621151885550989746, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}
       insertIndex: -1

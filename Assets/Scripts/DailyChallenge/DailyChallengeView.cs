@@ -69,6 +69,8 @@ namespace DailyChallenge
     public class DailyChallengeView : BaseView
     {
         private const float FillAnimationDuration = 0.8f;
+        private const float EntranceScaleDuration = 0.3f;
+        private const float EntranceStagger = 0.2f;
         private const int CalendarColumnCount = 7;
         private const int CompactCalendarRowCount = 7;
         private const float CompactCalendarCellSize = 58f;
@@ -85,6 +87,8 @@ namespace DailyChallenge
         public event Action CompletedDayPulseCompleted;
         public event Action UnlockAllDaysClicked;
 
+        [SerializeField] private RectTransform topBarRoot;
+        [SerializeField] private RectTransform calendarRoot;
         [SerializeField] private Button previousMonthButton;
         [SerializeField] private Button nextMonthButton;
         [SerializeField] private Button playButton;
@@ -106,6 +110,25 @@ namespace DailyChallenge
 
         private readonly List<DailyChallengeDayView> _dayViews = new List<DailyChallengeDayView>();
         private Tween _fillTween;
+        private Sequence _entranceSequence;
+
+        public override void Show()
+        {
+            base.Show();
+            _entranceSequence?.Kill();
+            _entranceSequence = DOTween.Sequence().SetLink(gameObject, LinkBehaviour.KillOnDisable);
+            AddEntranceScale(topBarRoot, 0f);
+            AddEntranceScale(calendarRoot, EntranceStagger);
+            AddEntranceScale(unlockAllDaysButton.transform, 2 * EntranceStagger);
+            AddEntranceScale(playButton.transform, 3 * EntranceStagger);
+        }
+
+        private void AddEntranceScale(Transform target, float startTime)
+        {
+            target.localScale = Vector3.zero;
+            _entranceSequence.Insert(startTime, target.DOScale(Vector3.one, EntranceScaleDuration)
+                .SetEase(Ease.OutCubic));
+        }
 
         private void Start()
         {
@@ -117,12 +140,6 @@ namespace DailyChallenge
             debugCompleteAllDaysButton.onClick.AddListener(() => DebugCompleteAllDaysClicked?.Invoke());
             backButton.onClick.AddListener(() => BackButtonClicked?.Invoke());
             unlockAllDaysButton.onClick.AddListener(() => UnlockAllDaysClicked?.Invoke());
-        }
-
-        protected override void OnShown()
-        {
-            base.OnShown();
-            StartAutoLoopButtonAnimation();
         }
 
         public void SetMonthText(string value)

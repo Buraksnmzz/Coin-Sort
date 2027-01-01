@@ -602,6 +602,10 @@ PrefabInstance:
       propertyPath: m_text
       value: Booster
       objectReference: {fileID: 0}
+    - target: {fileID: 4688631888851017047, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}
+      propertyPath: m_fontStyle
+      value: 16
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -678,6 +682,7 @@ MonoBehaviour:
   closeButton: {fileID: 158969924909225263}
   boosterImage: {fileID: 1808645254746710017}
   boosterInfoText: {fileID: 5715634780189797994}
+  boosterNameText: {fileID: 4741124260022371188}
   coinButtonAmountText: {fileID: 5149995881916571479}
   coinButtonCoinText: {fileID: 9195212788713386165}
   videoButtonAmountText: {fileID: 5557285054132340431}
@@ -693,6 +698,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3002995729564984541, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}
   m_PrefabInstance: {fileID: 61509676517711395}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &4741124260022371188 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4688631888851017047, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}
+  m_PrefabInstance: {fileID: 61509676517711395}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &7829470949871091764 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7817502252269624855, guid: e9aa3d9a8bbd84eaab409dd88ac6bfe2, type: 3}

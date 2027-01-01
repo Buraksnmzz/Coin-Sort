@@ -1068,9 +1068,9 @@ MonoBehaviour:
   animationDuration: 0.3
   animationType: 0
   panel: {fileID: 5005332960769946354}
-  fadeEndValue: 0.985
+  fadeEndValue: 0.991
   shouldMoveBackgroundToParent: 0
-  autoLoopButton: {fileID: 0}
+  autoLoopButton: {fileID: 7581861578280422521}
   autoLoopButtonScaleMultiplier: 1.08
   autoLoopButtonScaleDuration: 0.8
   objectsList:

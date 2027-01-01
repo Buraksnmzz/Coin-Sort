@@ -47,6 +47,8 @@ namespace Gameplay
         private BoosterType? _pendingTargetedBoosterType;
         private RentSlotPresenter _rentSlotPresenter;
         private bool _showInitialOutOfMoves;
+        private bool _openingCoinAnimationStarted;
+        private bool _openingCoinAnimationCompleted;
         private OfferDisplayService _offerDisplayService;
         private bool _offersCheckedThisSession;
         private ProgressiveOfferService _progressiveOfferService;
@@ -56,6 +58,7 @@ namespace Gameplay
         private IDailyChallengeService _dailyChallengeService;
         private DailyChallengePuzzleData _dailyChallengePuzzle;
         private int _dailyChallengeMoveCount;
+        private bool _hasClickedDailyChallengeSlot;
         private int _dailyChallengeMoveLimit;
         private float _dailyChallengeRemainingSeconds;
         private bool _isDailyChallenge;
@@ -105,19 +108,23 @@ namespace Gameplay
             View.ProgressiveOfferRefreshRequested += RefreshProgressiveOffer;
             View.ProgressiveOfferClicked += OnProgressiveOfferClicked;
             View.InitialOutOfMovesDelayElapsed += OnInitialOutOfMovesDelayElapsed;
+            View.OpeningCoinAnimationCompleted += OnOpeningCoinAnimationCompleted;
             View.CoinsCreated += OnCoinsCreated;
             View.HighestTierCoinsDestroyed += OnHighestTierCoinsDestroyed;
             View.BoardStateChanged += OnBoardStateChanged;
+            View.RentalTimeChanged += _levelProgressService.UpdateRentalRemainingSeconds;
             View.BoosterButtonClicked += OnBoosterButtonClicked;
             View.BoosterApplied += OnBoosterApplied;
             View.LockedSlotClicked += OnLockedSlotClicked;
             View.RewardedCoinClicked += OnRewardedCoinClicked;
             View.DailyChallengeButtonClicked += OnDailyChallengeButtonClicked;
-            View.DailyChallengeBackButtonClicked += OnDailyChallengeBackButtonClicked;
+            View.DailyChallengeBackButtonClicked += RestartDailyChallenge;
+            View.DailyChallengeHomeButtonClicked += OnDailyChallengeHomeButtonClicked;
             View.LevelProgressFillCompleted += OnLevelProgressFillCompleted;
             View.TournamentButtonClicked += OnTournamentButtonClicked;
             View.TournamentRefreshRequested += RefreshTournament;
             View.DailyChallengeTicked += OnDailyChallengeTicked;
+            View.DailyChallengeSlotClicked += OnDailyChallengeSlotClicked;
             View.DailyChallengeMoveCompleted += OnDailyChallengeMoveCompleted;
             View.TutorialCompleted += OnTutorialCompleted;
             View.ShopButtonClicked += OnShopButtonClicked;
@@ -139,8 +146,7 @@ namespace Gameplay
                 _levelProgressService.TrackLevelStart();
             }
 
-            _levelStartSnapshot = _levelProgressService.RestoreLevelStartBoardState(
-                _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel));
+            _levelStartSnapshot = _levelProgressService.RestoreLevelStartBoardState(CreateCurrentBoard());
             RefreshLives();
             RefreshDailyRewardNotification();
             RefreshWelcomeOffer();
@@ -174,7 +180,15 @@ namespace Gameplay
             _uiService.ShowPopup<DailyChallengePresenter>();
         }
 
-        private void OnDailyChallengeBackButtonClicked()
+        private void OnDailyChallengeHomeButtonClicked()
+        {
+            View.StopAutoPlay();
+            _dailyChallengeService.ClearActiveDailyChallengeGame();
+            _uiService.HidePopup<GameplayPresenter>(false);
+            _uiService.ShowPopup<GameplayPresenter>(false, false);
+        }
+
+        private void RestartDailyChallenge()
         {
             if (!_isDailyChallenge || _isDailyChallengeFinished)
             {
@@ -185,6 +199,35 @@ namespace Gameplay
         }
 
         public override void ViewShown()
+        {
+            if (!_openingCoinAnimationStarted)
+            {
+                _openingCoinAnimationStarted = true;
+                View.PlayOpeningCoinAnimation();
+            }
+            else if (_openingCoinAnimationCompleted)
+            {
+                ContinueGameplayOpening();
+            }
+
+            if (!_dailyChallengeService.HasActiveDailyChallengeGame)
+            {
+                View.DisableDcAnimations();
+                return;
+            }
+
+            var puzzle = _dailyChallengeService.GetPlayedPuzzle();
+            View.SetDcDifficultyAnimation(puzzle.Difficulty, puzzle.FailCondition == DailyChallengeFailCondition.Timer, puzzle.Timer);
+        }
+
+        private void OnOpeningCoinAnimationCompleted()
+        {
+            _openingCoinAnimationCompleted = true;
+            TryShowBoardPopups();
+            ContinueGameplayOpening();
+        }
+
+        private void ContinueGameplayOpening()
         {
             _lastDailyRewardRefreshSecond = -1;
             RefreshDailyRewardNotification();
@@ -274,19 +317,23 @@ namespace Gameplay
             View.ProgressiveOfferRefreshRequested -= RefreshProgressiveOffer;
             View.ProgressiveOfferClicked -= OnProgressiveOfferClicked;
             View.InitialOutOfMovesDelayElapsed -= OnInitialOutOfMovesDelayElapsed;
+            View.OpeningCoinAnimationCompleted -= OnOpeningCoinAnimationCompleted;
             View.CoinsCreated -= OnCoinsCreated;
             View.HighestTierCoinsDestroyed -= OnHighestTierCoinsDestroyed;
             View.BoardStateChanged -= OnBoardStateChanged;
+            View.RentalTimeChanged -= _levelProgressService.UpdateRentalRemainingSeconds;
             View.BoosterButtonClicked -= OnBoosterButtonClicked;
             View.BoosterApplied -= OnBoosterApplied;
             View.LockedSlotClicked -= OnLockedSlotClicked;
             View.RewardedCoinClicked -= OnRewardedCoinClicked;
             View.DailyChallengeButtonClicked -= OnDailyChallengeButtonClicked;
-            View.DailyChallengeBackButtonClicked -= OnDailyChallengeBackButtonClicked;
+            View.DailyChallengeBackButtonClicked -= RestartDailyChallenge;
+            View.DailyChallengeHomeButtonClicked -= OnDailyChallengeHomeButtonClicked;
             View.LevelProgressFillCompleted -= OnLevelProgressFillCompleted;
             View.TournamentButtonClicked -= OnTournamentButtonClicked;
             View.TournamentRefreshRequested -= RefreshTournament;
             View.DailyChallengeTicked -= OnDailyChallengeTicked;
+            View.DailyChallengeSlotClicked -= OnDailyChallengeSlotClicked;
             View.DailyChallengeMoveCompleted -= OnDailyChallengeMoveCompleted;
             View.TutorialCompleted -= OnTutorialCompleted;
             _eventDispatcherService.RemoveListener<RestartLevelSignal>(OnRestartLevel);
@@ -348,10 +395,16 @@ namespace Gameplay
             View.StopAutoPlay();
         }
 
+        private BoardState CreateCurrentBoard()
+        {
+            return _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel,
+                _levelProgressService.CurrentLevel);
+        }
+
         private void ShowBoard()
         {
             View.SetNormalGameplayMode();
-            var generatedBoardState = _boardGenerationService.CreateBoard(_currentBoardIndex, _levelProgressService.CurrentBoardLevel);
+            var generatedBoardState = CreateCurrentBoard();
             var boardState = _isTutorialActive
                 ? generatedBoardState
                 : _levelProgressService.RestoreBoardState(generatedBoardState);
@@ -367,11 +420,19 @@ namespace Gameplay
             UpdateDealType();
             View.SetLevel(_levelProgressService.CurrentLevel, _levelProgressService.Progress);
             RefreshBoosterStates();
+            if (_openingCoinAnimationCompleted)
+            {
+                TryShowBoardPopups();
+            }
+            _dynamicDifficultyService.UpdateEasyPhase(boardState);
+            _dynamicDifficultyService.BeginAttempt();
+        }
+
+        private void TryShowBoardPopups()
+        {
             TryShowBoosterUnlockPopup();
             TryShowObstacleIntroPopup();
             TryShowRateUsPopup();
-            _dynamicDifficultyService.UpdateEasyPhase(boardState);
-            _dynamicDifficultyService.BeginAttempt();
         }
 
         private void OnTutorialCompleted()
@@ -728,13 +789,11 @@ namespace Gameplay
             RefreshBoosterStates();
             _dynamicDifficultyService.RegisterWin(_currentBoardIndex);
             UpdateDealType();
-            View.UnlockSlotsForLevel(_levelProgressService.CurrentBoardLevel);
+            View.UnlockSlotsForLevel(_levelProgressService.CurrentLevel);
             _dynamicDifficultyService.UpdateEasyPhase(View.GetCurrentBoardState());
             CaptureLevelStartSnapshot();
             _dynamicDifficultyService.BeginAttempt();
-            TryShowBoosterUnlockPopup();
-            TryShowObstacleIntroPopup();
-            TryShowRateUsPopup();
+            TryShowBoardPopups();
             _levelProgressService.Flush();
         }
 
@@ -783,7 +842,10 @@ namespace Gameplay
         private void OnRestartLevel(RestartLevelSignal signal)
         {
             if (_isDailyChallenge)
+            {
+                RestartDailyChallenge();
                 return;
+            }
 
             _livesService.ConsumeLife();
             RefreshLives();
@@ -952,7 +1014,8 @@ namespace Gameplay
                     slotState.UnlockCoinCost,
                     slotState.AutomaticUnlockLevel,
                     slotState.Type,
-                    coins));
+                    coins,
+                    slotState.RentalRemainingSeconds));
             }
 
             return new BoardState(boardState.BoardIndex, slots);
@@ -964,6 +1027,7 @@ namespace Gameplay
             _isDailyChallengeFinished = false;
             _dailyChallengeDate = _dailyChallengeService.GetPlayedDate();
             _dailyChallengeMoveCount = 0;
+            _hasClickedDailyChallengeSlot = false;
             _dailyChallengePuzzle = _dailyChallengeService.GetPlayedPuzzle();
             _dailyChallengeMoveLimit = _dailyChallengePuzzle.MoveLimit;
             _dailyChallengeRemainingSeconds = _dailyChallengePuzzle.Timer;
@@ -996,10 +1060,16 @@ namespace Gameplay
             RefreshDailyChallengeProgress();
         }
 
+        private void OnDailyChallengeSlotClicked()
+        {
+            _hasClickedDailyChallengeSlot = true;
+        }
+
         private void OnDailyChallengeTicked(float deltaTime)
         {
             if (!_isDailyChallenge ||
                 _isDailyChallengeFinished ||
+                !_hasClickedDailyChallengeSlot ||
                 _dailyChallengePuzzle.FailCondition != DailyChallengeFailCondition.Timer)
             {
                 return;

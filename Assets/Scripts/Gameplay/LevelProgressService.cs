@@ -116,11 +116,18 @@ namespace Gameplay
                     coins.Add(new CoinState(savedCoin.Tier, savedCoin.Type, savedCoin.IsHiddenGroupCenter, savedCoin.ObstacleGroupId, savedCoin.IcedCountdown));
                 }
 
+                var type = savedSlot.HasSavedState ? savedSlot.Type : generatedSlotState.Type;
+                if (type == SlotType.Rentable && coins.Count > 0)
+                {
+                    type = SlotType.Rented;
+                }
+
                 slots.Add(new SlotState(
                     savedSlot.HasSavedState ? savedSlot.UnlockCoinCost : generatedSlotState.UnlockCoinCost,
                     generatedSlotState.AutomaticUnlockLevel,
-                    savedSlot.HasSavedState ? savedSlot.Type : generatedSlotState.Type,
-                    coins));
+                    type,
+                    coins,
+                    savedSlot.RentalRemainingSeconds));
             }
 
             return new BoardState(generatedBoardState.BoardIndex, slots);
@@ -129,6 +136,11 @@ namespace Gameplay
         public void SaveBoardState(BoardState boardState)
         {
             _model.BoardSnapshot = CreateSnapshot(boardState);
+        }
+
+        public void UpdateRentalRemainingSeconds(int slotIndex, float remainingSeconds)
+        {
+            _model.BoardSnapshot.Slots[slotIndex].RentalRemainingSeconds = remainingSeconds;
         }
 
         private static BoardSnapshot CreateSnapshot(BoardState boardState)
@@ -144,6 +156,7 @@ namespace Gameplay
                 {
                     HasSavedState = true,
                     Type = slotState.Type,
+                    RentalRemainingSeconds = slotState.RentalRemainingSeconds,
                     UnlockCoinCost = slotState.UnlockCoinCost
                 };
 

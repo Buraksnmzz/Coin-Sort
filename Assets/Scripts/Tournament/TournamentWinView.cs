@@ -23,6 +23,7 @@ namespace Tournament
         [SerializeField] private Button okButton;
         [SerializeField] private TextMeshProUGUI coinPrizeText;
         [SerializeField] private TextMeshProUGUI sharingPrizeText;
+        [SerializeField] private TextMeshProUGUI totalPrizeText;
         [SerializeField] private Image headerImage;
         [SerializeField] private Transform prizeImage;
         [SerializeField] private Transform goldImage;
@@ -71,9 +72,10 @@ namespace Tournament
             OkClicked?.Invoke();
         }
 
-        public void SetPrizeCount(int coinPrize)
+        public void SetPrizeAmounts(int coinPrize, int totalPrize)
         {
             coinPrizeText.text = coinPrize.ToString();
+            totalPrizeText.text = totalPrize.ToString();
         }
 
         public void SetSharingWinnerCount(int winningPlayerCount)

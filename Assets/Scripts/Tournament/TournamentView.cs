@@ -11,6 +11,7 @@ namespace Tournament
 {
     public class TournamentView : BaseView
     {
+        [SerializeField] private Image headerImage;
         [SerializeField] private Button closeButton;
         [SerializeField] private Button infoButton;
         [SerializeField] private TextMeshProUGUI remainingTimeText;
@@ -21,6 +22,7 @@ namespace Tournament
         [SerializeField] private List<Image> opponentMovingCoins;
         [SerializeField] private Button tapToContinueButton;
         [SerializeField] private TextMeshProUGUI giftAmountText;
+        private const float HeaderSlideDuration = 0.5f;
         private const float StepJumpPower = 5f;
         private const float StepJumpDuration = 0.6f;
         private const float StepJumpInterval = 0.1f;
@@ -34,6 +36,7 @@ namespace Tournament
         public event Action StepAnimationCompleted;
 
         private Sequence _stepSequence;
+        private Tween _headerSlideTween;
         private ISoundService _soundService;
 
         protected override void Awake()
@@ -44,6 +47,17 @@ namespace Tournament
             closeButton.onClick.AddListener(OnContinueClicked);
             tapToContinueButton.onClick.AddListener(OnContinueClicked);
             infoButton.onClick.AddListener(OnInfoClicked);
+        }
+
+        public override void Show()
+        {
+            base.Show();
+            _headerSlideTween?.Kill(true);
+            var header = headerImage.rectTransform;
+            var targetPosition = header.anchoredPosition;
+            header.anchoredPosition = targetPosition + Vector2.up * header.rect.height;
+            _headerSlideTween = header.DOAnchorPosY(targetPosition.y, HeaderSlideDuration)
+                .SetEase(Ease.OutBack);
         }
 
         private void Update()
@@ -112,6 +126,7 @@ namespace Tournament
 
         protected override void OnDestroy()
         {
+            _headerSlideTween?.Kill();
             _stepSequence?.Kill();
             closeButton.onClick.RemoveListener(OnContinueClicked);
             tapToContinueButton.onClick.RemoveListener(OnContinueClicked);

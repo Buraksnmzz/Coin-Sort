@@ -34,7 +34,7 @@ namespace Tournament
             _coinPrize = RoundUpToNearestTen(
                 remoteConfigModel.tournamentWinCoinPrize / (double)winningPlayerCount);
             _isClaiming = false;
-            View.SetPrizeCount(_coinPrize);
+            View.SetPrizeAmounts(_coinPrize, remoteConfigModel.tournamentWinCoinPrize);
             View.SetSharingWinnerCount(winningPlayerCount);
             View.SetButtonInteractable(true);
         }

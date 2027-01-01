@@ -17,7 +17,7 @@ namespace Gameplay
         public int LoopStartLevel => loopStartLevel;
         public int LevelLoopLength => levelLoopLength;
 
-        public int[] GetSlotUnlockLevels(int boardIndex)
+        public int[] GetSlotUnlockLevels(int boardIndex, int loopLevelOffset)
         {
             if (boardIndex == 1)
             {
@@ -29,7 +29,7 @@ namespace Gameplay
                 return boardTwoSlotUnlockLevels;
             }
 
-            var levelOffset = (boardIndex - 3) * 24;
+            var levelOffset = (boardIndex - 3) * 24 + loopLevelOffset;
             var unlockLevels = new int[boardThreeSlotUnlockLevels.Length];
 
             for (var index = 0; index < unlockLevels.Length; index++)

@@ -14,11 +14,5 @@ namespace DailyChallenge
         {
             playButton.onClick.AddListener(() => PlayButtonClicked?.Invoke());
         }
-
-        protected override void OnShown()
-        {
-            base.OnShown();
-            StartAutoLoopButtonAnimation();
-        }
     }
 }

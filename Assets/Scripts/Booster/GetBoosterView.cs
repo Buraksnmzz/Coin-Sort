@@ -11,6 +11,7 @@ namespace Booster
         [SerializeField] private Button closeButton;
         [SerializeField] private Image boosterImage;
         [SerializeField] private TextMeshProUGUI boosterInfoText;
+        [SerializeField] private TextMeshProUGUI boosterNameText;
         [SerializeField] private TextMeshProUGUI coinButtonAmountText;
         [SerializeField] private TextMeshProUGUI coinButtonCoinText;
         [SerializeField] private TextMeshProUGUI videoButtonAmountText;
@@ -44,18 +45,22 @@ namespace Booster
             {
                 case BoosterType.Shuffle:
                     boosterImage.sprite = fanSprite;
+                    boosterNameText.SetText("Fan");
                     boosterInfoText.SetText("You can shuffle all coins on the board.");
                     break;
                 case BoosterType.Hammer:
                     boosterImage.sprite = hammerSprite;
+                    boosterNameText.SetText("Hammer");
                     boosterInfoText.SetText("You can break one coin on the board.");
                     break;
                 case BoosterType.Hand:
                     boosterImage.sprite = handSprite;
+                    boosterNameText.SetText("Hand");
                     boosterInfoText.SetText("You can move one coin to another slot.");
                     break;
                 case BoosterType.Swap:
                     boosterImage.sprite = swapSprite;
+                    boosterNameText.SetText("Swap");
                     boosterInfoText.SetText("You can reverse all coins in one slot.");
                     break;
                 default:

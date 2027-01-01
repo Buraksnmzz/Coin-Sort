@@ -43,6 +43,7 @@ namespace Gameplay
     {
         public bool HasSavedState;
         public SlotType Type;
+        public float RentalRemainingSeconds;
         public int UnlockCoinCost;
         public List<CoinSnapshot> Coins = new List<CoinSnapshot>();
     }

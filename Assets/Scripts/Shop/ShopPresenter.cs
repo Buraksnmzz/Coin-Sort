@@ -65,6 +65,7 @@ namespace Shop
             _eventDispatcherService.AddListener<CoinChangedSignal>(OnCoinChanged);
             View.SetCoinCount(_savedDataService.GetModel<CollectibleModel>().TotalGolds);
             RefreshOffers();
+            View.PlayContentEntrance();
             //YoogoLabManager.HideBanner();
         }
 

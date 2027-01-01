@@ -62,20 +62,21 @@ namespace Gameplay
         {
             ClearCoins();
             coinParent.gameObject.SetActive(true);
-            IsUnlocked = slotState.Type == SlotType.Unlocked;
+            IsUnlocked = slotState.Type == SlotType.Unlocked || slotState.Type == SlotType.Rented;
             IsCompleted = slotState.Type == SlotType.Completed;
 
             unlockedRoot.SetActive(IsUnlocked);
             lockedRoot.SetActive(slotState.Type == SlotType.Locked);
             unlockableRoot.SetActive(slotState.Type == SlotType.Unlockable);
             rentableRoot.SetActive(slotState.Type == SlotType.Rentable);
-            rentedRoot.SetActive(false);
+            rentedRoot.SetActive(slotState.Type == SlotType.Rented);
             completedRoot.transform.DOKill();
             completedRoot.transform.localScale = Vector3.one;
             completedRoot.SetActive(IsCompleted);
-            if (slotState.Type == SlotType.Rentable)
+            rentalTimerText.gameObject.SetActive(slotState.Type == SlotType.Rented);
+            if (slotState.Type == SlotType.Rented)
             {
-                rentalTimerText.gameObject.SetActive(false);
+                SetRentalRemainingSeconds(Mathf.CeilToInt(slotState.RentalRemainingSeconds));
             }
 
             if (slotState.Type == SlotType.Unlockable)

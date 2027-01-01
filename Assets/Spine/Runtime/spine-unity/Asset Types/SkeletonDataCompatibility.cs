@@ -2,7 +2,7 @@
  * Spine Runtimes License Agreement
  * Last updated April 5, 2025. Replaces all prior versions.
  *
- * Copyright (c) 2013-2026, Esoteric Software LLC
+ * Copyright (c) 2013-2025, Esoteric Software LLC
  *
  * Integration of the Spine Runtimes into software or otherwise creating
  * derivative works of the Spine Runtimes is permitted under the terms and
@@ -51,8 +51,8 @@ namespace Spine.Unity {
 	public static class SkeletonDataCompatibility {
 
 #if UNITY_EDITOR
-		static readonly int[][] compatibleBinaryVersions = { new[] { 4, 3, 0 } };
-		static readonly int[][] compatibleJsonVersions = { new[] { 4, 3, 0 } };
+		static readonly int[][] compatibleBinaryVersions = { new[] { 4, 2, 0 } };
+		static readonly int[][] compatibleJsonVersions = { new[] { 4, 2, 0 } };
 
 		static bool wasVersionDialogShown = false;
 		static readonly Regex jsonVersionRegex = new Regex(@"""spine""\s*:\s*""([^""]+)""", RegexOptions.CultureInvariant);
@@ -237,9 +237,7 @@ namespace Spine.Unity {
 		public static void DisplayCompatibilityProblem (string descriptionString, TextAsset spineJson) {
 			if (!wasVersionDialogShown) {
 				wasVersionDialogShown = true;
-				UnityEditor.EditorUtility.DisplayDialog("Version mismatch!",
-					string.Format("Skeleton '{0}'\n\n{1}", spineJson.name, descriptionString), "OK");
-				UnityEditor.EditorGUIUtility.PingObject(spineJson);
+				UnityEditor.EditorUtility.DisplayDialog("Version mismatch!", descriptionString, "OK");
 			}
 			Debug.LogError(string.Format("Error importing skeleton '{0}': {1}",
 				spineJson.name, descriptionString), spineJson);

@@ -2,7 +2,7 @@
  * Spine Runtimes License Agreement
  * Last updated April 5, 2025. Replaces all prior versions.
  *
- * Copyright (c) 2013-2026, Esoteric Software LLC
+ * Copyright (c) 2013-2025, Esoteric Software LLC
  *
  * Integration of the Spine Runtimes into software or otherwise creating
  * derivative works of the Spine Runtimes is permitted under the terms and
@@ -55,19 +55,6 @@
 #define HAS_PACKAGE_INFO
 #endif
 
-#if UNITY_2018_2_OR_NEWER
-#define HAS_BATCHMODE_QUERY
-#endif
-
-#if UNITY_2018_2_OR_NEWER
-#define HAS_CULL_TRANSPARENT_MESH
-#endif
-
-#if UNITY_6000_3_OR_NEWER
-#define USES_ENTITY_ID
-#endif
-
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -79,6 +66,7 @@ using UnityEngine;
 using CompatibilityProblemInfo = Spine.Unity.SkeletonDataCompatibility.CompatibilityProblemInfo;
 
 namespace Spine.Unity.Editor {
+
 	public class PathAndProblemInfo {
 		public string path;
 		public CompatibilityProblemInfo compatibilityProblems;
@@ -93,7 +81,6 @@ namespace Spine.Unity.Editor {
 
 	public static class AssetUtility {
 
-		public const string SkeletonBinaryExtension = ".skel.bytes";
 		public const string SkeletonDataSuffix = "_SkeletonData";
 		public const string AtlasSuffix = "_Atlas";
 		public const string SpriteAtlasSuffix = "_SpriteAtlas";
@@ -105,25 +92,6 @@ namespace Spine.Unity.Editor {
 		/// This leads to MissingReferenceException and other errors.
 		public static readonly List<ScriptableObject> protectFromStackGarbageCollection = new List<ScriptableObject>();
 		public static HashSet<string> assetsImportedInWrongState = new HashSet<string>();
-		public static bool isFirstPMAWorkflowMismatch = true;
-
-		// Set when DelayedSwitchToGamma issues a deferred call to switch project settings to gamma space after import.
-		static bool pendingSwitchToGamma = false;
-
-		public static ColorSpace ActiveColorSpace {
-			get { return pendingSwitchToGamma ? ColorSpace.Gamma : QualitySettings.activeColorSpace; }
-		}
-
-		public static void DelayedSwitchToGamma () {
-			if (pendingSwitchToGamma) return;
-			pendingSwitchToGamma = true;
-			// Defer to avoid hanging the editor by changing PlayerSettings.colorSpace inside OnPostprocessAllAssets.
-			EditorApplication.delayCall += () => {
-				PlayerSettings.colorSpace = ColorSpace.Gamma;
-				pendingSwitchToGamma = false;
-				Debug.Log("Switched Unity project to Gamma color space to support PMA atlas textures. To change it back go to 'Project Settings - Player - Other Settings - Color Space'.");
-			};
-		}
 
 		public static void HandleOnPostprocessAllAssets (string[] imported, List<string> texturesWithoutMetaFile) {
 			// In case user used "Assets -> Reimport All", during the import process,
@@ -163,12 +131,6 @@ namespace Spine.Unity.Editor {
 		}
 
 		#region Match SkeletonData with Atlases
-		internal enum AtlasMatchMode {
-			RequireAllRegionsPerAtlas,
-			RequireAllRegionsAcrossAtlases,
-			AllowMissingRegionsAcrossAtlases
-		}
-
 		static readonly AttachmentType[] AtlasTypes = { AttachmentType.Region, AttachmentType.Linkedmesh, AttachmentType.Mesh };
 
 		public static List<string> GetRequiredAtlasRegions (string skeletonDataPath) {
@@ -218,7 +180,7 @@ namespace Spine.Unity.Editor {
 							try {
 								attachmentType = (AttachmentType)System.Enum.Parse(typeof(AttachmentType), typeString, true);
 							} catch (System.ArgumentException e) {
-								// For more info, visit: https://esotericsoftware.com/forum/d/6534-spine-editor-and-runtime-version-management
+								// For more info, visit: http://esotericsoftware.com/forum/Spine-editor-and-runtime-version-management-6534
 								Debug.LogWarning(string.Format("Unidentified Attachment type: \"{0}\". Skeleton may have been exported from an incompatible Spine version.", typeString), spineJson);
 								throw e;
 							}
@@ -267,12 +229,12 @@ namespace Spine.Unity.Editor {
 			binary = null;
 		}
 
-		internal static List<AtlasAssetBase> GetMatchingAtlases (List<string> requiredPaths, string skeletonName,
-			List<AtlasAssetBase> atlasAssets, AtlasMatchMode matchMode = AtlasMatchMode.RequireAllRegionsPerAtlas) {
+		internal static AtlasAssetBase GetMatchingAtlas (List<string> requiredPaths, string skeletonName,
+			List<AtlasAssetBase> atlasAssets) {
 			atlasAssets.Sort((a, b) => (
 					string.CompareOrdinal(b.name, skeletonName)
 					- string.CompareOrdinal(a.name, skeletonName)));
-			return GetMatchingAtlases(requiredPaths, atlasAssets, matchMode);
+			return GetMatchingAtlas(requiredPaths, atlasAssets);
 		}
 
 		internal static AtlasRegion FindRegionIgnoringNumberSuffix (this Atlas atlas, string regionPath) {
@@ -295,83 +257,26 @@ namespace Spine.Unity.Editor {
 			return null;
 		}
 
-		/// <param name="matchMode">Determines whether each atlas or their combined set must contain all required
-		/// regions, or whether an incomplete set of partially matching atlases may be returned.</param>
-		internal static List<AtlasAssetBase> GetMatchingAtlases (List<string> requiredPaths,
-			List<AtlasAssetBase> atlasAssets, AtlasMatchMode matchMode = AtlasMatchMode.RequireAllRegionsPerAtlas) {
-			List<AtlasAssetBase> matchingAtlases = new List<AtlasAssetBase>();
-			bool allowPartialMatches = matchMode != AtlasMatchMode.RequireAllRegionsPerAtlas;
+		internal static AtlasAssetBase GetMatchingAtlas (List<string> requiredPaths, List<AtlasAssetBase> atlasAssets) {
+			AtlasAssetBase atlasAssetMatch = null;
 
-			foreach (AtlasAssetBase atlasAsset in atlasAssets) {
-				if (atlasAsset == null)
-					continue;
-				int missingRegionCount = GetMissingRegions(requiredPaths, new AtlasAssetBase[] { atlasAsset }).Count;
-				bool containsAllRegions = missingRegionCount == 0;
-				bool containsAnyRegion = missingRegionCount < requiredPaths.Count;
-				if (containsAllRegions || (allowPartialMatches && containsAnyRegion))
-					matchingAtlases.Add(atlasAsset);
-			}
-			if (matchMode == AtlasMatchMode.RequireAllRegionsAcrossAtlases &&
-				GetMissingRegions(requiredPaths, matchingAtlases).Count > 0)
-				matchingAtlases.Clear();
-			return matchingAtlases;
-		}
-
-		static List<AtlasAssetBase> GetPartialAtlasCandidates (string skeletonPath, List<AtlasAssetBase> atlasAssets) {
-			string directory = Path.GetDirectoryName(skeletonPath).Replace('\\', '/');
-			List<string> skeletonNames = GetSkeletonDataNamesInDirectory(directory);
-			if (skeletonNames.Count <= 1)
-				return atlasAssets;
-
-			// If there are multiple skeletons in a directory, associate each atlas with the longest matching
-			// skeleton name prefix, so e.g. "heroine-skin" is not also assigned to skeleton "hero".
-			string skeletonName = GetSkeletonDataName(skeletonPath);
-			List<AtlasAssetBase> matchingNameAtlases = new List<AtlasAssetBase>();
-			foreach (AtlasAssetBase atlasAsset in atlasAssets) {
-				string atlasName = atlasAsset.name;
-				if (!atlasName.StartsWith(skeletonName, StringComparison.Ordinal))
-					continue;
-
-				bool belongsToLongerSkeletonName = false;
-				foreach (string otherSkeletonName in skeletonNames) {
-					if (otherSkeletonName.Length > skeletonName.Length &&
-						atlasName.StartsWith(otherSkeletonName, StringComparison.Ordinal)) {
-						belongsToLongerSkeletonName = true;
+			foreach (AtlasAssetBase a in atlasAssets) {
+				Atlas atlas = a.GetAtlas();
+				bool failed = false;
+				foreach (string regionPath in requiredPaths) {
+					if (atlas.FindRegionIgnoringNumberSuffix(regionPath) == null) {
+						failed = true;
 						break;
 					}
 				}
-				if (!belongsToLongerSkeletonName)
-					matchingNameAtlases.Add(atlasAsset);
-			}
-			return matchingNameAtlases;
-		}
 
-		static List<string> GetSkeletonDataNamesInDirectory (string directory) {
-			List<string> skeletonNames = new List<string>();
-			DirectoryInfo directoryInfo = new DirectoryInfo(directory);
-			foreach (FileInfo file in directoryInfo.GetFiles()) {
-				if (!(file.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-					|| file.Name.EndsWith(SkeletonBinaryExtension, StringComparison.OrdinalIgnoreCase))) continue;
-
-				string assetPath = directory + "/" + file.Name;
-				TextAsset skeletonData = AssetDatabase.LoadAssetAtPath<TextAsset>(assetPath);
-				bool isSpineSkeletonData = skeletonData == null;
-				if (skeletonData != null) {
-					string problemDescription = null;
-					CompatibilityProblemInfo compatibilityProblemInfo;
-					isSpineSkeletonData = IsSpineData(skeletonData, out compatibilityProblemInfo, ref problemDescription);
+				if (!failed) {
+					atlasAssetMatch = a;
+					break;
 				}
-				if (isSpineSkeletonData)
-					skeletonNames.Add(GetSkeletonDataName(assetPath));
 			}
-			return skeletonNames;
-		}
 
-		public static string GetSkeletonDataName (string skeletonPath) {
-			string fileName = Path.GetFileName(skeletonPath);
-			if (fileName.EndsWith(SkeletonBinaryExtension, StringComparison.OrdinalIgnoreCase))
-				return fileName.Substring(0, fileName.Length - SkeletonBinaryExtension.Length);
-			return Path.GetFileNameWithoutExtension(fileName);
+			return atlasAssetMatch;
 		}
 
 		public class AtlasRequirementLoader : AttachmentLoader {
@@ -381,31 +286,41 @@ namespace Spine.Unity.Editor {
 				this.requirementList = requirementList;
 			}
 
-			public RegionAttachment NewRegionAttachment (Skin skin, string placeholder, string name, string path, Sequence sequence) {
-				RegionAttachment regionAttachment = new RegionAttachment(name, sequence);
-				LoadSequence(path, sequence);
+			public RegionAttachment NewRegionAttachment (Skin skin, string name, string path, Sequence sequence) {
+				RegionAttachment regionAttachment = new RegionAttachment(name);
+				if (sequence != null)
+					LoadSequence(path, sequence);
+				else {
+					requirementList.Add(path);
+					AssignDummyRegion(regionAttachment);
+				}
 				return regionAttachment;
 			}
 
-			public MeshAttachment NewMeshAttachment (Skin skin, string placeholder, string name, string path, Sequence sequence) {
-				MeshAttachment meshAttachment = new MeshAttachment(name, sequence);
-				LoadSequence(path, sequence);
+			public MeshAttachment NewMeshAttachment (Skin skin, string name, string path, Sequence sequence) {
+				MeshAttachment meshAttachment = new MeshAttachment(name);
+				if (sequence != null)
+					LoadSequence(path, sequence);
+				else {
+					requirementList.Add(path);
+					AssignDummyRegion(meshAttachment);
+				}
 				return meshAttachment;
 			}
 
-			public BoundingBoxAttachment NewBoundingBoxAttachment (Skin skin, string placeholder, string name) {
+			public BoundingBoxAttachment NewBoundingBoxAttachment (Skin skin, string name) {
 				return new BoundingBoxAttachment(name);
 			}
 
-			public PathAttachment NewPathAttachment (Skin skin, string placeholder, string name) {
+			public PathAttachment NewPathAttachment (Skin skin, string name) {
 				return new PathAttachment(name);
 			}
 
-			public PointAttachment NewPointAttachment (Skin skin, string placeholder, string name) {
+			public PointAttachment NewPointAttachment (Skin skin, string name) {
 				return new PointAttachment(name);
 			}
 
-			public ClippingAttachment NewClippingAttachment (Skin skin, string placeholder, string name) {
+			public ClippingAttachment NewClippingAttachment (Skin skin, string name) {
 				return new ClippingAttachment(name);
 			}
 
@@ -416,13 +331,16 @@ namespace Spine.Unity.Editor {
 					requirementList.Add(path);
 				}
 			}
+
+			private static void AssignDummyRegion (IHasTextureRegion attachment) {
+				attachment.Region = new AtlasRegion();
+			}
 		}
 		#endregion
 
 		public static void ImportSpineContent (string[] imported, List<string> texturesWithoutMetaFile,
 			bool reimport = false) {
 
-			isFirstPMAWorkflowMismatch = true;
 			List<string> atlasPaths = new List<string>();
 			List<string> imagePaths = new List<string>();
 			List<PathAndProblemInfo> skeletonPaths = new List<PathAndProblemInfo>();
@@ -438,13 +356,11 @@ namespace Spine.Unity.Editor {
 					break;
 				case ".skel":
 					if (SpineEditorUtilities.Preferences.atlasTxtImportWarning) {
-						Debug.LogWarningFormat("`{0}` : If this file is a Spine skeleton, please change its extension to `" +
-							SkeletonBinaryExtension + "`. This is to allow Unity to recognize it and avoid filename collisions. " +
-							"You can also set this file extension when exporting from the Spine editor.", str);
+						Debug.LogWarningFormat("`{0}` : If this file is a Spine skeleton, please change its extension to `.skel.bytes`. This is to allow Unity to recognize it and avoid filename collisions. You can also set this file extension when exporting from the Spine editor.", str);
 					}
 					break;
 				case ".txt":
-					if (str.EndsWith(".atlas.txt", StringComparison.Ordinal))
+					if (str.EndsWith(".atlas.txt", System.StringComparison.Ordinal))
 						atlasPaths.Add(str);
 					break;
 				case ".png":
@@ -461,7 +377,7 @@ namespace Spine.Unity.Editor {
 					break;
 				}
 				case ".bytes": {
-					if (str.EndsWith(SkeletonBinaryExtension, StringComparison.OrdinalIgnoreCase)) {
+					if (str.ToLower().EndsWith(".skel.bytes", System.StringComparison.Ordinal)) {
 						TextAsset binaryAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(str);
 						string problemDescription = null;
 						if (IsSpineData(binaryAsset, out compatibilityProblemInfo, ref problemDescription))
@@ -473,24 +389,21 @@ namespace Spine.Unity.Editor {
 				}
 				}
 			}
-			List<string> dependentAtlasPaths = new List<string>();
-			AddDependentAtlasIfImageChanged(dependentAtlasPaths, imagePaths);
-			dependentAtlasPaths.RemoveAll(dependentAtlas => atlasPaths.Contains(dependentAtlas));
-			atlasPaths.AddRange(dependentAtlasPaths);
+
+			AddDependentAtlasIfImageChanged(atlasPaths, imagePaths);
 
 			// Import atlases first.
 			List<AtlasAssetBase> newAtlases = new List<AtlasAssetBase>();
-			foreach (string atlasPath in atlasPaths) {
+			foreach (string ap in atlasPaths) {
 #if PROBLEMATIC_PACKAGE_ASSET_MODIFICATION
-				if (atlasPath.StartsWith("Packages"))
+				if (ap.StartsWith("Packages"))
 					continue;
 #endif
-				TextAsset atlasText = AssetDatabase.LoadAssetAtPath<TextAsset>(atlasPath);
-				bool isExistingAtlas = dependentAtlasPaths.Contains(atlasPath);
-				AtlasAssetBase atlas = IngestSpineAtlas(atlasText, texturesWithoutMetaFile, isExistingAtlas);
+				TextAsset atlasText = AssetDatabase.LoadAssetAtPath<TextAsset>(ap);
+				AtlasAssetBase atlas = IngestSpineAtlas(atlasText, texturesWithoutMetaFile);
 				newAtlases.Add(atlas);
 			}
-			AddDependentSkeletonIfAtlasChanged(skeletonPaths, atlasPaths, newAtlases);
+			AddDependentSkeletonIfAtlasChanged(skeletonPaths, atlasPaths);
 
 			// Import skeletons and match them with atlases.
 			bool abortSkeletonImport = false;
@@ -507,9 +420,9 @@ namespace Spine.Unity.Editor {
 					continue;
 				}
 
-				TextAsset loadedSkeletonAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath);
+				TextAsset loadedAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath);
 				if (compatibilityProblems != null) {
-					IngestIncompatibleSpineProject(loadedSkeletonAsset, compatibilityProblems);
+					IngestIncompatibleSpineProject(loadedAsset, compatibilityProblems);
 					continue;
 				}
 				if (otherProblemDescription != null) {
@@ -518,58 +431,43 @@ namespace Spine.Unity.Editor {
 
 				string dir = Path.GetDirectoryName(skeletonPath).Replace('\\', '/');
 
-				string skeletonName = GetSkeletonDataName(skeletonPath);
+#if SPINE_TK2D
+				IngestSpineProject(loadedAsset, null);
+#else
+				string skeletonName = Path.GetFileNameWithoutExtension(skeletonPath);
 				List<string> requiredPaths = GetRequiredAtlasRegions(skeletonPath);
 
-				List<AtlasAssetBase> atlasesForSkeleton = FindAssetsAtPath<AtlasAssetBase>(dir);
-				atlasesForSkeleton = atlasesForSkeleton.Union(newAtlases).Where(atlas => atlas != null).ToList();
-				List<AtlasAssetBase> atlasesInSameDir = atlasesForSkeleton.Where(atlas => {
-					string atlasDirectory = Path.GetDirectoryName(AssetDatabase.GetAssetPath(atlas)).Replace('\\', '/');
-					return string.Equals(atlasDirectory, dir, StringComparison.Ordinal);
-				}).ToList();
+				List<AtlasAssetBase> atlasesForSkeleton = FindAtlasesAtPath(dir);
+				atlasesForSkeleton = atlasesForSkeleton.Union(newAtlases).ToList();
+				List<AtlasAssetBase> atlasesInSameDir = atlasesForSkeleton.Where(
+					atlas => AssetDatabase.GetAssetPath(atlas).Contains(dir)).ToList();
 
-				List<AtlasAssetBase> matchingAtlases = GetMatchingAtlases(requiredPaths, skeletonName, atlasesInSameDir);
-				List<AtlasAssetBase> partialMatches = new List<AtlasAssetBase>();
-				bool isPartialAtlasSet = false;
-				if (matchingAtlases.Count == 0) {
+				AtlasAssetBase atlasMatch = GetMatchingAtlas(requiredPaths, skeletonName, atlasesInSameDir);
+				if (atlasMatch == null && atlasesInSameDir.Count > 0) {
+					AtlasAssetBase firstAtlas = atlasesInSameDir[0];
+					Debug.LogWarning(string.Format(
+						"'{0}' atlas found in skeleton directory does not contain all required attachments",
+						firstAtlas.name), firstAtlas);
+
 					List<AtlasAssetBase> atlasesInOtherDir = atlasesForSkeleton.Except(atlasesInSameDir).ToList();
-					matchingAtlases = GetMatchingAtlases(requiredPaths, skeletonName, atlasesInOtherDir);
-					if (matchingAtlases.Count > 0) {
-						AtlasAssetBase atlasMatch = matchingAtlases[0];
+					atlasMatch = GetMatchingAtlas(requiredPaths, skeletonName, atlasesInOtherDir);
+					if (atlasMatch != null) {
 						Debug.Log(string.Format(
 							"Using suitable atlas '{0}' of other imported directory. If this is the " +
 							"wrong atlas asset, please assign the correct one at the SkeletonData asset.",
 							atlasMatch.name), atlasMatch);
-					} else if (atlasesInSameDir.Count > 0) {
-						List<AtlasAssetBase> partialAtlasCandidates = GetPartialAtlasCandidates(skeletonPath, atlasesInSameDir);
-						partialMatches = GetMatchingAtlases(requiredPaths, skeletonName, partialAtlasCandidates,
-							AtlasMatchMode.AllowMissingRegionsAcrossAtlases);
-						if (GetMissingRegions(requiredPaths, partialMatches).Count == 0) {
-							matchingAtlases = partialMatches;
-							isPartialAtlasSet = true;
-						} else {
-							Debug.LogWarning("Atlas assets found in skeleton directory do not contain all required attachments",
-								atlasesInSameDir[0]);
-						}
 					}
 				}
 
-				if (matchingAtlases.Count > 0) {
-					if (isPartialAtlasSet)
-						IngestSpineProject(loadedSkeletonAsset, matchingAtlases.ToArray());
-					else {
-						for (int i = matchingAtlases.Count - 1; i >= 0; --i)
-							IngestSpineProject(loadedSkeletonAsset, matchingAtlases[i]);
-					}
-				} else if (requiredPaths.Count == 0) {
-					IngestSpineProject(loadedSkeletonAsset, new AtlasAssetBase[] { });
+				if (atlasMatch != null || requiredPaths.Count == 0) {
+					IngestSpineProject(loadedAsset, atlasMatch);
 				} else {
-					SkeletonImportDialog(skeletonPath, atlasesForSkeleton, requiredPaths, ref abortSkeletonImport,
-						partialMatches);
+					SkeletonImportDialog(skeletonPath, atlasesForSkeleton, requiredPaths, ref abortSkeletonImport);
 				}
 
 				if (abortSkeletonImport)
 					break;
+#endif
 			}
 
 			if (atlasPaths.Count > 0 || imagePaths.Count > 0 || skeletonPaths.Count > 0) {
@@ -589,11 +487,7 @@ namespace Spine.Unity.Editor {
 			foreach (SkeletonGraphic skeletonGraphic in skeletonGraphicObjects) {
 
 				if (skeletonGraphic.skeletonDataAsset == null) {
-#if USES_ENTITY_ID
-					var skeletonGraphicID = skeletonGraphic.GetEntityId();
-#else
-					var skeletonGraphicID = skeletonGraphic.GetInstanceID();
-#endif
+					int skeletonGraphicID = skeletonGraphic.GetInstanceID();
 					if (SpineEditorUtilities.DataReloadHandler.savedSkeletonDataAssetAtSKeletonGraphicID.ContainsKey(skeletonGraphicID)) {
 						string assetPath = SpineEditorUtilities.DataReloadHandler.savedSkeletonDataAssetAtSKeletonGraphicID[skeletonGraphicID];
 						skeletonGraphic.skeletonDataAsset = (SkeletonDataAsset)AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(assetPath);
@@ -607,7 +501,7 @@ namespace Spine.Unity.Editor {
 		static void AddDependentAtlasIfImageChanged (List<string> atlasPaths, List<string> imagePaths) {
 			foreach (string imagePath in imagePaths) {
 				string atlasPath = Path.ChangeExtension(imagePath, ".atlas.txt");
-				if (!File.Exists(atlasPath))
+				if (!System.IO.File.Exists(atlasPath))
 					continue;
 
 				if (!atlasPaths.Contains(atlasPath)) {
@@ -616,40 +510,23 @@ namespace Spine.Unity.Editor {
 			}
 		}
 
-		static void AddDependentSkeletonIfAtlasChanged (List<PathAndProblemInfo> skeletonPaths, List<string> atlasPaths,
-			List<AtlasAssetBase> changedAtlases) {
+		static void AddDependentSkeletonIfAtlasChanged (List<PathAndProblemInfo> skeletonPaths, List<string> atlasPaths) {
 			foreach (string atlasPath in atlasPaths) {
 				string skeletonPathJson = atlasPath.Replace(".atlas.txt", ".json");
-				string skeletonPathBinary = atlasPath.Replace(".atlas.txt", SkeletonBinaryExtension);
-				string usedSkeletonPath = File.Exists(skeletonPathJson) ? skeletonPathJson :
-										File.Exists(skeletonPathBinary) ? skeletonPathBinary : null;
-				AddDependentSkeleton(skeletonPaths, usedSkeletonPath);
-			}
+				string skeletonPathBinary = atlasPath.Replace(".atlas.txt", ".skel.bytes");
+				string usedSkeletonPath = System.IO.File.Exists(skeletonPathJson) ? skeletonPathJson :
+										System.IO.File.Exists(skeletonPathBinary) ? skeletonPathBinary : null;
+				if (usedSkeletonPath == null)
+					continue;
 
-			foreach (AtlasAssetBase changedAtlas in changedAtlases) {
-				if (changedAtlas == null)
-					continue;
-				string changedAtlasPath = AssetDatabase.GetAssetPath(changedAtlas);
-				if (string.IsNullOrEmpty(changedAtlasPath))
-					continue;
-				string atlasDirectory = Path.GetDirectoryName(changedAtlasPath).Replace('\\', '/');
-				foreach (SkeletonDataAsset skeletonDataAsset in FindAssetsAtPath<SkeletonDataAsset>(atlasDirectory)) {
-					if (skeletonDataAsset.atlasAssets == null || !skeletonDataAsset.atlasAssets.Contains(changedAtlas))
-						continue;
-					AddDependentSkeleton(skeletonPaths, AssetDatabase.GetAssetPath(skeletonDataAsset.skeletonJSON));
+				if (skeletonPaths.FindIndex(p => { return p.path == usedSkeletonPath; }) < 0) {
+					string problemDescription = null;
+					CompatibilityProblemInfo compatibilityProblemInfo = null;
+					TextAsset textAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(usedSkeletonPath);
+					if (textAsset != null && IsSpineData(textAsset, out compatibilityProblemInfo, ref problemDescription))
+						skeletonPaths.Add(new PathAndProblemInfo(usedSkeletonPath, compatibilityProblemInfo, problemDescription));
 				}
 			}
-		}
-
-		static void AddDependentSkeleton (List<PathAndProblemInfo> skeletonPaths, string skeletonPath) {
-			if (string.IsNullOrEmpty(skeletonPath) || skeletonPaths.FindIndex(p => p.path == skeletonPath) >= 0)
-				return;
-
-			string problemDescription = null;
-			CompatibilityProblemInfo compatibilityProblemInfo = null;
-			TextAsset textAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath);
-			if (textAsset != null && IsSpineData(textAsset, out compatibilityProblemInfo, ref problemDescription))
-				skeletonPaths.Add(new PathAndProblemInfo(skeletonPath, compatibilityProblemInfo, problemDescription));
 		}
 
 		/// <summary>Prevents automatic check-out of unchanged, identically re-created assets (e.g. when re-imported)
@@ -686,7 +563,7 @@ namespace Spine.Unity.Editor {
 
 			foreach (FileInfo f in files) {
 				string localPath = dir + "/" + f.Name;
-				UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath(localPath, typeof(UnityEngine.Object));
+				UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath(localPath, typeof(Object));
 				SkeletonDataAsset skeletonDataAsset = obj as SkeletonDataAsset;
 				if (skeletonDataAsset != null) {
 					if (skeletonDataAsset.skeletonJSON == textAsset) {
@@ -713,25 +590,15 @@ namespace Spine.Unity.Editor {
 							for (int i = 0; i < skeletonDataAtlasAssets.Length; i++) {
 								if (!ReferenceEquals(null, skeletonDataAtlasAssets[i]) &&
 									skeletonDataAtlasAssets[i].Equals(null) &&
-#if USES_ENTITY_ID
-									skeletonDataAtlasAssets[i].GetEntityId().IsValid()
-#else
 									skeletonDataAtlasAssets[i].GetInstanceID() != 0
-#endif
 								) {
-#if USES_ENTITY_ID
-									skeletonDataAtlasAssets[i] = EditorUtility.EntityIdToObject(skeletonDataAtlasAssets[i].GetEntityId()) as AtlasAssetBase;
-#else
 									skeletonDataAtlasAssets[i] = EditorUtility.InstanceIDToObject(skeletonDataAtlasAssets[i].GetInstanceID()) as AtlasAssetBase;
-#endif
 								}
 							}
 						}
-						// Must run before GetSkeletonData to disable stale blend-mode state for regionless attachments.
-						bool blendModeMaterialsDisabled =
-							BlendModeMaterialsUtility.DisableBlendModeMaterialsIfNoAtlasAssets(skeletonDataAsset);
+
 						SkeletonData skeletonData = skeletonDataAsset.GetSkeletonData(true);
-						if (skeletonData != null && !blendModeMaterialsDisabled)
+						if (skeletonData != null)
 							BlendModeMaterialsUtility.UpdateBlendModeMaterials(skeletonDataAsset, ref skeletonData);
 
 						string currentHash = skeletonData != null ? skeletonData.Hash : null;
@@ -754,25 +621,23 @@ namespace Spine.Unity.Editor {
 		}
 
 		#region Import Atlases
-		static List<T> FindAssetsAtPath<T> (string path) where T : UnityEngine.Object {
-			List<T> assets = new List<T>();
+		static List<AtlasAssetBase> FindAtlasesAtPath (string path) {
+			List<AtlasAssetBase> arr = new List<AtlasAssetBase>();
 			DirectoryInfo dir = new DirectoryInfo(path);
 			FileInfo[] assetInfoArr = dir.GetFiles("*.asset");
 
 			int subLen = Application.dataPath.Length - 6;
 			foreach (FileInfo f in assetInfoArr) {
 				string assetRelativePath = f.FullName.Substring(subLen, f.FullName.Length - subLen).Replace("\\", "/");
-				UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath(assetRelativePath, typeof(T));
+				Object obj = AssetDatabase.LoadAssetAtPath(assetRelativePath, typeof(AtlasAssetBase));
 				if (obj != null)
-					assets.Add(obj as T);
+					arr.Add(obj as AtlasAssetBase);
 			}
 
-			return assets;
+			return arr;
 		}
 
-		static AtlasAssetBase IngestSpineAtlas (TextAsset atlasText, List<string> texturesWithoutMetaFile,
-			bool isExistingAtlas) {
-
+		static AtlasAssetBase IngestSpineAtlas (TextAsset atlasText, List<string> texturesWithoutMetaFile) {
 			if (atlasText == null) {
 				Debug.LogWarning("Atlas source cannot be null!");
 				return null;
@@ -784,12 +649,12 @@ namespace Spine.Unity.Editor {
 			string atlasPath = assetPath + "/" + primaryName + AtlasSuffix + ".asset";
 
 			SpineAtlasAsset atlasAsset = (SpineAtlasAsset)AssetDatabase.LoadAssetAtPath(atlasPath, typeof(SpineAtlasAsset));
-			bool isNewAtlas = !isExistingAtlas && atlasAsset == null;
 
 			List<Material> vestigialMaterials = new List<Material>();
-			if (atlasAsset == null) {
+
+			if (atlasAsset == null)
 				atlasAsset = SpineAtlasAsset.CreateInstance<SpineAtlasAsset>();
-			} else {
+			else {
 				foreach (Material m in atlasAsset.materials)
 					vestigialMaterials.Add(m);
 			}
@@ -802,9 +667,6 @@ namespace Spine.Unity.Editor {
 			if (atlas != null) {
 				foreach (AtlasPage page in atlas.Pages)
 					pageFiles.Add(page.name);
-				bool isUserAtlas = !atlasPath.Contains("Spine Examples");
-				if (isUserAtlas)
-					IssueAtlasWorkflowWarnings(isNewAtlas, atlas, atlasAsset);
 			}
 			bool atlasHasCustomMaterials = HasCustomMaterialsAssigned(vestigialMaterials, primaryName, pageFiles);
 
@@ -906,55 +768,6 @@ namespace Spine.Unity.Editor {
 			return loadedAtlas != null ? loadedAtlas : atlasAsset;
 		}
 
-		static void IssueAtlasWorkflowWarnings (bool isNewAtlas, Atlas atlas, SpineAtlasAsset atlasAsset) {
-			bool isPMA = atlas.Pages.Count > 0 && atlas.Pages[0].pma;
-			if (ActiveColorSpace == ColorSpace.Linear && isPMA) {
-				bool wasFixed = false;
-				if (SpineEditorUtilities.Preferences.ShowWorkflowMismatchDialog)
-					wasFixed = ShowWorkflowMismatchDialog(atlasAsset, isLinearPMAMismatch: true, atlasIsPMA: isPMA);
-				if (!wasFixed) {
-					Debug.LogWarning(string.Format("{0} :: Atlas was exported as PMA but your color space is set to Linear. " +
-					"Please\n"
-					+ "a) re-export atlas as straight alpha texture with 'premultiply alpha' unchecked.\n"
-					+ "b) switch to Gamma color space via\nProject Settings - Player - Other Settings - Color Space.\n",
-					atlasAsset.name), atlasAsset);
-				}
-			} else if (isNewAtlas && SpineEditorUtilities.Preferences.UsesPMAWorkflow != isPMA) {
-				bool wasFixed = false;
-				if (SpineEditorUtilities.Preferences.ShowWorkflowMismatchDialog && isFirstPMAWorkflowMismatch)
-					wasFixed = ShowWorkflowMismatchDialog(atlasAsset, isLinearPMAMismatch: false, atlasIsPMA: isPMA);
-				isFirstPMAWorkflowMismatch = wasFixed;
-				if (!wasFixed) {
-					if (isPMA)
-						Debug.LogWarning(string.Format("{0} :: Atlas was exported as PMA but Spine Preferences are set " +
-							"to use straight-alpha import presets. Please\n"
-						+ "a) re-export atlas as straight-alpha texture with 'premultiply alpha' disabled, or\n"
-						+ "b) Select 'Edit - Preferences - Spine - Switch Texture Workflow' - 'PMA'. " +
-						"Select `Reimport` on the skeleton directory afterwards.\n",
-						atlasAsset.name), atlasAsset);
-					else
-						Debug.LogWarning(string.Format("{0} :: Atlas was exported as straight-alpha but Spine Preferences are set " +
-							"to use PMA import presets. Please\n"
-						+ "a) re-export atlas as PMA texture with 'premultiply alpha' enabled, or\n"
-						+ "b) Select 'Edit - Preferences - Spine - Switch Texture Workflow' - 'Straight Alpha'. " +
-						"Select `Reimport` on the skeleton directory afterwards.\n",
-						atlasAsset.name), atlasAsset);
-				}
-			}
-		}
-
-		/// <returns>True if automatic fixing by switching to suitable settings was selected.</returns>
-		static bool ShowWorkflowMismatchDialog (SpineAtlasAsset atlasAsset, bool isLinearPMAMismatch, bool atlasIsPMA) {
-#if HAS_BATCHMODE_QUERY
-			if (Application.isBatchMode) return false;
-#endif
-			string atlasFileName = atlasAsset.atlasFile.name;
-			Selection.activeObject = atlasAsset.atlasFile;
-			EditorGUIUtility.PingObject(atlasAsset.atlasFile);
-			return WorkflowMismatchDialog.ShowDialog(atlasFileName + ".txt", isLinearPMAMismatch, atlasIsPMA)
-				== WorkflowMismatchDialog.DialogResult.Switch;
-		}
-
 		static bool HasCustomMaterialsAssigned (List<Material> vestigialMaterials, string primaryName, List<string> pageFiles) {
 			if (pageFiles.Count == 0 || vestigialMaterials.Count == 0)
 				return false;
@@ -1015,7 +828,7 @@ namespace Spine.Unity.Editor {
 		}
 
 		public static bool GeneratePngFromSpriteAtlas (UnityEngine.U2D.SpriteAtlas spriteAtlas, out string texturePath) {
-			texturePath = Path.ChangeExtension(AssetDatabase.GetAssetPath(spriteAtlas), ".png");
+			texturePath = System.IO.Path.ChangeExtension(AssetDatabase.GetAssetPath(spriteAtlas), ".png");
 			if (spriteAtlas == null)
 				return false;
 
@@ -1033,10 +846,10 @@ namespace Spine.Unity.Editor {
 				Debug.LogError("Could not read Compressed SpriteAtlas. Please enable 'Read/Write Enabled' and ensure 'Compression' is set to 'None' in Inspector.", spriteAtlas);
 				return false;
 			}
-			File.WriteAllBytes(texturePath, bytes);
+			System.IO.File.WriteAllBytes(texturePath, bytes);
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
-			return File.Exists(texturePath);
+			return System.IO.File.Exists(texturePath);
 		}
 
 		public static AtlasAssetBase IngestSpriteAtlas (UnityEngine.U2D.SpriteAtlas spriteAtlas, List<string> texturesWithoutMetaFile) {
@@ -1055,7 +868,7 @@ namespace Spine.Unity.Editor {
 				string texturePath;
 				GeneratePngFromSpriteAtlas(spriteAtlas, out texturePath);
 				texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-				if (texture == null && File.Exists(texturePath)) {
+				if (texture == null && System.IO.File.Exists(texturePath)) {
 					EditorUtility.SetDirty(spriteAtlas);
 					return null; // next iteration will load the texture as well.
 				}
@@ -1249,6 +1062,32 @@ namespace Spine.Unity.Editor {
 		internal static SkeletonDataAsset IngestSpineProject (TextAsset spineJson, params AtlasAssetBase[] atlasAssets) {
 			string filePath = GetSkeletonDataAssetFilePath(spineJson);
 
+#if SPINE_TK2D
+			if (spineJson != null) {
+				SkeletonDataAsset skeletonDataAsset = (SkeletonDataAsset)AssetDatabase.LoadAssetAtPath(filePath, typeof(SkeletonDataAsset));
+				if (skeletonDataAsset == null) {
+					skeletonDataAsset = SkeletonDataAsset.CreateInstance<SkeletonDataAsset>();
+					skeletonDataAsset.skeletonJSON = spineJson;
+					skeletonDataAsset.fromAnimation = new string[0];
+					skeletonDataAsset.toAnimation = new string[0];
+					skeletonDataAsset.duration = new float[0];
+					skeletonDataAsset.defaultMix = SpineEditorUtilities.Preferences.defaultMix;
+					skeletonDataAsset.scale = SpineEditorUtilities.Preferences.defaultScale;
+
+					AssetDatabase.CreateAsset(skeletonDataAsset, filePath);
+					AssetDatabase.SaveAssets();
+				} else {
+					skeletonDataAsset.Clear();
+					skeletonDataAsset.GetSkeletonData(true);
+				}
+
+				return skeletonDataAsset;
+			} else {
+				EditorUtility.DisplayDialog("Error!", "Tried to ingest null Spine data.", "OK");
+				return null;
+			}
+
+#else
 			if (spineJson != null && atlasAssets != null) {
 				SkeletonDataAsset skeletonDataAsset = (SkeletonDataAsset)AssetDatabase.LoadAssetAtPath(filePath, typeof(SkeletonDataAsset));
 				if (skeletonDataAsset == null) {
@@ -1265,11 +1104,8 @@ namespace Spine.Unity.Editor {
 					skeletonDataAsset.atlasAssets = atlasAssets;
 					SpineEditorUtilities.ClearSkeletonDataAsset(skeletonDataAsset);
 				}
-				// Must run before GetSkeletonData to disable stale blend-mode state for regionless attachments.
-				bool blendModeMaterialsDisabled =
-					BlendModeMaterialsUtility.DisableBlendModeMaterialsIfNoAtlasAssets(skeletonDataAsset);
 				SkeletonData skeletonData = skeletonDataAsset.GetSkeletonData(true);
-				if (skeletonData != null && !blendModeMaterialsDisabled)
+				if (skeletonData != null)
 					BlendModeMaterialsUtility.UpdateBlendModeMaterials(skeletonDataAsset, ref skeletonData);
 				AssetDatabase.SaveAssets();
 
@@ -1278,6 +1114,7 @@ namespace Spine.Unity.Editor {
 				EditorUtility.DisplayDialog("Error!", "Must specify both Spine JSON and AtlasAsset array", "OK");
 				return null;
 			}
+#endif
 		}
 		#endregion
 
@@ -1290,7 +1127,7 @@ namespace Spine.Unity.Editor {
 
 			foreach (FileInfo path in files) {
 				string localPath = dir + "/" + path.Name;
-				UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath(localPath, typeof(UnityEngine.Object));
+				UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath(localPath, typeof(Object));
 				SkeletonDataAsset skeletonDataAsset = obj as SkeletonDataAsset;
 				if (skeletonDataAsset != null && skeletonDataAsset.skeletonJSON == textAsset)
 					return true;
@@ -1307,75 +1144,45 @@ namespace Spine.Unity.Editor {
 		#endregion
 
 		#region Dialogs
-		public static void SkeletonImportDialog (string skeletonPath, List<AtlasAssetBase> localAtlases,
-			List<string> requiredPaths, ref bool abortSkeletonImport) {
-			SkeletonImportDialog(skeletonPath, localAtlases, requiredPaths, ref abortSkeletonImport, null);
-		}
-
-		public static void SkeletonImportDialog (string skeletonPath, List<AtlasAssetBase> localAtlases,
-			List<string> requiredPaths, ref bool abortSkeletonImport, List<AtlasAssetBase> initialAtlases) {
-			List<AtlasAssetBase> selectedAtlases = initialAtlases != null ?
-				new List<AtlasAssetBase>(initialAtlases) : new List<AtlasAssetBase>();
+		public static void SkeletonImportDialog (string skeletonPath, List<AtlasAssetBase> localAtlases, List<string> requiredPaths, ref bool abortSkeletonImport) {
 			bool resolved = false;
 			while (!resolved) {
 
 				string filename = Path.GetFileNameWithoutExtension(skeletonPath);
-
-				StringBuilder dialogText = new StringBuilder();
-				dialogText.AppendLine(string.Format("Could not automatically set the AtlasAsset for \"{0}\".", filename));
-				dialogText.AppendLine();
-				if (selectedAtlases.Count == 0) {
-					dialogText.AppendLine("No matching AtlasAsset was found.");
-					if (localAtlases.Count == 0)
-						dialogText.AppendLine("Did you forget to set the extension to `.atlas.txt`?");
-				} else {
-					List<string> missingRegions = GetMissingRegions(requiredPaths, selectedAtlases);
-					for (int i = 0; i < selectedAtlases.Count; i++) {
-						if (i > 0) dialogText.Append(", ");
-						dialogText.AppendFormat("\"{0}\"", selectedAtlases[i].name);
-					}
-					dialogText.AppendLine(selectedAtlases.Count == 1 ? " has missing regions:" : " have missing regions:");
-					AppendMissingAtlasRegions(dialogText, missingRegions);
-				}
-				dialogText.AppendLine();
-				dialogText.AppendLine("(You may resolve this manually later.)");
-
-				string importButtonLabel = selectedAtlases.Count > 0 ?
-					"Import with found atlases" : "Import without atlases";
 				int result = EditorUtility.DisplayDialogComplex(
 					string.Format("AtlasAsset for \"{0}\"", filename),
-					dialogText.ToString(),
-					"Resolve atlases...", importButtonLabel, "Stop importing"
+					string.Format("Could not automatically set the AtlasAsset for \"{0}\".\n\n (You may resolve this manually later.)", filename),
+					"Resolve atlases...", "Import without atlases", "Stop importing"
 				);
 
 				switch (result) {
 				case -1: { // Select Atlas
 					string pathForwardSlash = Path.GetDirectoryName(skeletonPath).Replace('\\', '/');
 					AtlasAssetBase selectedAtlas = BrowseAtlasDialog(pathForwardSlash, localAtlases);
-					if (selectedAtlas != null && !selectedAtlases.Contains(selectedAtlas))
-						selectedAtlases.Add(selectedAtlas);
-					if (GetMissingRegions(requiredPaths, selectedAtlases).Count == 0) {
-						AssetUtility.IngestSpineProject(AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath),
-							selectedAtlases.ToArray());
-						resolved = true;
+					if (selectedAtlas != null) {
+						localAtlases.Clear();
+						localAtlases.Add(selectedAtlas);
+						AtlasAssetBase atlasMatch = AssetUtility.GetMatchingAtlas(requiredPaths, localAtlases);
+						if (atlasMatch != null) {
+							resolved = true;
+							AssetUtility.IngestSpineProject(AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath), atlasMatch);
+						}
 					}
 					break;
 				}
 				case 0: { // Resolve AtlasAssets...
 					string pathForwardSlash = Path.GetDirectoryName(skeletonPath).Replace('\\', '/');
 					List<AtlasAssetBase> atlasList = MultiAtlasDialog(requiredPaths, pathForwardSlash,
-						localAtlases, filename, selectedAtlases);
-					if (atlasList != null) {
-						AssetUtility.IngestSpineProject(AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath),
-							atlasList.ToArray());
-						resolved = true;
-					}
+						localAtlases, filename);
+					if (atlasList != null)
+						AssetUtility.IngestSpineProject(AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath), atlasList.ToArray());
+
+					resolved = true;
 					break;
 				}
-				case 1: // Import with currently found atlases, which may be empty.
+				case 1: // Import without atlas
 					Debug.LogWarning("Imported with missing atlases. Skeleton will not render: " + Path.GetFileName(skeletonPath));
-					AssetUtility.IngestSpineProject(AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath),
-						selectedAtlases.ToArray());
+					AssetUtility.IngestSpineProject(AssetDatabase.LoadAssetAtPath<TextAsset>(skeletonPath), new AtlasAssetBase[] { });
 					resolved = true;
 					break;
 				case 2: // Stop importing all
@@ -1386,47 +1193,16 @@ namespace Spine.Unity.Editor {
 			}
 		}
 
-		static List<string> GetMissingRegions (List<string> requiredPaths, IList<AtlasAssetBase> atlasAssets) {
-			List<string> missingRegions = new List<string>(requiredPaths);
-			foreach (AtlasAssetBase atlasAsset in atlasAssets) {
-				if (atlasAsset == null)
-					continue;
-				Atlas atlas = atlasAsset.GetAtlas();
-				if (atlas == null)
-					continue;
-				for (int i = 0; i < missingRegions.Count; i++) {
-					if (atlas.FindRegionIgnoringNumberSuffix(missingRegions[i]) != null) {
-						missingRegions.RemoveAt(i);
-						i--;
-					}
-				}
-			}
-			return missingRegions;
-		}
-
-		static void AppendMissingAtlasRegions (StringBuilder dialogText, List<string> missingRegions) {
-			const int MaxListLength = 15;
-			int missingCount = missingRegions.Count;
-			int max = Math.Min(missingRegions.Count, MaxListLength);
-			for (int i = 0; i < max; i++)
-				dialogText.AppendLine(string.Format("\t {0}", missingRegions[i]));
-			if (missingCount > MaxListLength)
-				dialogText.AppendLine(string.Format("\t... {0} more...", missingCount - MaxListLength));
-		}
-
 		public static List<AtlasAssetBase> MultiAtlasDialog (List<string> requiredPaths, string initialDirectory,
-			List<AtlasAssetBase> localAtlases, string filename = "", List<AtlasAssetBase> initialAtlases = null) {
+			List<AtlasAssetBase> localAtlases, string filename = "") {
 
-			List<AtlasAssetBase> atlasAssets = initialAtlases != null ? new List<AtlasAssetBase>(initialAtlases) : new List<AtlasAssetBase>();
+			List<AtlasAssetBase> atlasAssets = new List<AtlasAssetBase>();
 			bool resolved = false;
 			string lastAtlasPath = initialDirectory;
 			while (!resolved) {
 
 				// Build dialog box message.
-				List<string> missingRegions = GetMissingRegions(requiredPaths, atlasAssets);
-				if (missingRegions.Count == 0)
-					break;
-
+				List<string> missingRegions = new List<string>(requiredPaths);
 				StringBuilder dialogText = new StringBuilder();
 				{
 					dialogText.AppendLine(string.Format("SkeletonDataAsset for \"{0}\"", filename));
@@ -1434,26 +1210,60 @@ namespace Spine.Unity.Editor {
 					dialogText.AppendLine();
 					dialogText.AppendLine("Current Atlases:");
 
+					if (atlasAssets.Count == 0)
+						dialogText.AppendLine("\t--none--");
+
 					for (int i = 0; i < atlasAssets.Count; i++)
 						dialogText.AppendLine("\t" + atlasAssets[i].name);
 
 					dialogText.AppendLine();
 					dialogText.AppendLine("Missing Regions:");
-					AppendMissingAtlasRegions(dialogText, missingRegions);
+
+					foreach (AtlasAssetBase atlasAsset in atlasAssets) {
+						Atlas atlas = atlasAsset.GetAtlas();
+						for (int i = 0; i < missingRegions.Count; i++) {
+							if (atlas.FindRegionIgnoringNumberSuffix(missingRegions[i]) != null) {
+								missingRegions.RemoveAt(i);
+								i--;
+							}
+						}
+					}
+
+					int n = missingRegions.Count;
+					if (n == 0)
+						break;
+
+					const int MaxListLength = 15;
+					for (int i = 0; (i < n && i < MaxListLength); i++)
+						dialogText.AppendLine(string.Format("\t {0}", missingRegions[i]));
+
+					if (n > MaxListLength)
+						dialogText.AppendLine(string.Format("\t... {0} more...", n - MaxListLength));
 				}
 
 				// Show dialog box.
 				int result = EditorUtility.DisplayDialogComplex(
 					"SkeletonDataAsset has missing Atlas.",
 					dialogText.ToString(),
-					"Add Atlas...", "Import anyway", "Cancel import"
+					"Browse Atlas...", "Import anyway", "Cancel import"
 				);
 
 				switch (result) {
 				case 0: // Browse...
 					AtlasAssetBase selectedAtlasAsset = BrowseAtlasDialog(lastAtlasPath, localAtlases);
-					if (selectedAtlasAsset != null && !atlasAssets.Contains(selectedAtlasAsset))
-						atlasAssets.Add(selectedAtlasAsset);
+					if (selectedAtlasAsset != null) {
+						if (!atlasAssets.Contains(selectedAtlasAsset)) {
+							Atlas atlas = selectedAtlasAsset.GetAtlas();
+							bool hasValidRegion = false;
+							foreach (string str in missingRegions) {
+								if (atlas.FindRegionIgnoringNumberSuffix(str) != null) {
+									hasValidRegion = true;
+									break;
+								}
+							}
+							atlasAssets.Add(selectedAtlasAsset);
+						}
+					}
 					break;
 				case 1: // Import anyway
 					resolved = true;
@@ -1495,7 +1305,7 @@ namespace Spine.Unity.Editor {
 		#endregion
 
 		public static string GetPathSafeName (string name) {
-			foreach (char c in Path.GetInvalidFileNameChars()) { // Doesn't handle more obscure file name limitations.
+			foreach (char c in System.IO.Path.GetInvalidFileNameChars()) { // Doesn't handle more obscure file name limitations.
 				name = name.Replace(c, '_');
 			}
 			return name;
@@ -1513,12 +1323,12 @@ namespace Spine.Unity.Editor {
 
 		internal static readonly List<SkeletonComponentSpawnType> additionalSpawnTypes = new List<SkeletonComponentSpawnType>();
 
-		public static void TryInitializeSkeletonRenderer (ISkeletonRenderer skeletonRenderer, Skin skin = null) {
-			const string SpineShaderPrefix = "Spine/";
+		public static void TryInitializeSkeletonRendererSettings (SkeletonRenderer skeletonRenderer, Skin skin = null) {
+			const string PMAShaderQuery = "Spine/";
 			const string TintBlackShaderQuery = "Tint Black";
 
 			if (skeletonRenderer == null) return;
-			SkeletonDataAsset skeletonDataAsset = skeletonRenderer.SkeletonDataAsset;
+			SkeletonDataAsset skeletonDataAsset = skeletonRenderer.skeletonDataAsset;
 			if (skeletonDataAsset == null) return;
 
 			bool pmaVertexColors = false;
@@ -1526,7 +1336,7 @@ namespace Spine.Unity.Editor {
 			foreach (AtlasAssetBase atlasAsset in skeletonDataAsset.atlasAssets) {
 				if (!pmaVertexColors) {
 					foreach (Material m in atlasAsset.Materials) {
-						if (m.shader.name.Contains(SpineShaderPrefix)) {
+						if (m.shader.name.Contains(PMAShaderQuery)) {
 							pmaVertexColors = true;
 							break;
 						}
@@ -1543,11 +1353,9 @@ namespace Spine.Unity.Editor {
 				}
 			}
 
-			MeshGenerator.Settings meshSettings = skeletonRenderer.MeshSettings;
-			meshSettings.pmaVertexColors = pmaVertexColors;
-			meshSettings.tintBlack = tintBlack;
-			meshSettings.zSpacing = SpineEditorUtilities.Preferences.defaultZSpacing;
-
+			skeletonRenderer.pmaVertexColors = pmaVertexColors;
+			skeletonRenderer.tintBlack = tintBlack;
+			skeletonRenderer.zSpacing = SpineEditorUtilities.Preferences.defaultZSpacing;
 			skeletonRenderer.PhysicsPositionInheritanceFactor = SpineEditorUtilities.Preferences.defaultPhysicsPositionInheritance;
 			skeletonRenderer.PhysicsRotationInheritanceFactor = SpineEditorUtilities.Preferences.defaultPhysicsRotationInheritance;
 
@@ -1555,48 +1363,8 @@ namespace Spine.Unity.Editor {
 			bool noSkins = data.DefaultSkin == null && (data.Skins == null || data.Skins.Count == 0); // Support attachmentless/skinless SkeletonData.
 			skin = skin ?? data.DefaultSkin ?? (noSkins ? null : data.Skins.Items[0]);
 			if (skin != null && skin != data.DefaultSkin) {
-				skeletonRenderer.InitialSkinName = skin.Name;
+				skeletonRenderer.initialSkinName = skin.Name;
 			}
-		}
-
-		static void TryInitializeSkeletonAnimation (SkeletonAnimation skeletonAnimation,
-			SkeletonDataAsset skeletonDataAsset, GameObject gameObject, bool destroyInvalid = true) {
-
-			try {
-				skeletonAnimation.Initialize(false);
-			} catch (System.Exception e) {
-				if (destroyInvalid) {
-					Debug.LogWarning("Editor-instantiated SkeletonAnimation threw an Exception. Destroying GameObject to prevent orphaned GameObject.\n" + e.Message, skeletonDataAsset);
-					GameObject.DestroyImmediate(gameObject);
-				}
-				throw e;
-			}
-			skeletonAnimation.loop = SpineEditorUtilities.Preferences.defaultInstantiateLoop;
-			skeletonAnimation.Update(0);
-			skeletonAnimation.AnimationState.Apply(skeletonAnimation.skeleton);
-			skeletonAnimation.skeleton.UpdateWorldTransform(Physics.Update);
-		}
-
-		static void TryInitializeSkeletonMecanim (SkeletonMecanim skeletonMecanim,
-			SkeletonDataAsset skeletonDataAsset, GameObject gameObject, bool destroyInvalid = true) {
-
-			if (skeletonDataAsset.controller == null) {
-				SkeletonBaker.GenerateMecanimAnimationClips(skeletonDataAsset);
-				Debug.Log(string.Format("Mecanim controller was automatically generated and assigned for {0}", skeletonDataAsset.name), skeletonDataAsset);
-			}
-			gameObject.GetComponent<Animator>().runtimeAnimatorController = skeletonDataAsset.controller;
-
-			try {
-				skeletonMecanim.Initialize(false);
-			} catch (System.Exception e) {
-				if (destroyInvalid) {
-					Debug.LogWarning("Editor-instantiated SkeletonAnimation threw an Exception. Destroying GameObject to prevent orphaned GameObject.", skeletonDataAsset);
-					GameObject.DestroyImmediate(gameObject);
-				}
-				throw e;
-			}
-			skeletonMecanim.UpdateOncePerFrame(0);
-			skeletonMecanim.Renderer.LateUpdate();
 		}
 
 		public static SkeletonAnimation InstantiateSkeletonAnimation (SkeletonDataAsset skeletonDataAsset, string skinName,
@@ -1607,8 +1375,11 @@ namespace Spine.Unity.Editor {
 			return InstantiateSkeletonAnimation(skeletonDataAsset, skin, destroyInvalid, useObjectFactory);
 		}
 
-		static SkeletonData GetSkeletonData (SkeletonDataAsset skeletonDataAsset) {
+		public static SkeletonAnimation InstantiateSkeletonAnimation (SkeletonDataAsset skeletonDataAsset, Skin skin = null,
+			bool destroyInvalid = true, bool useObjectFactory = true) {
+
 			SkeletonData data = skeletonDataAsset.GetSkeletonData(true);
+
 			if (data == null) {
 				for (int i = 0; i < skeletonDataAsset.atlasAssets.Length; i++) {
 					string reloadAtlasPath = AssetDatabase.GetAssetPath(skeletonDataAsset.atlasAssets[i]);
@@ -1616,13 +1387,7 @@ namespace Spine.Unity.Editor {
 				}
 				data = skeletonDataAsset.GetSkeletonData(false);
 			}
-			return data;
-		}
 
-		public static SkeletonAnimation InstantiateSkeletonAnimation (SkeletonDataAsset skeletonDataAsset, Skin skin = null,
-			bool destroyInvalid = true, bool useObjectFactory = true) {
-
-			SkeletonData data = GetSkeletonData(skeletonDataAsset);
 			if (data == null) {
 				Debug.LogWarning("InstantiateSkeletonAnimation tried to instantiate a skeleton from an invalid SkeletonDataAsset.", skeletonDataAsset);
 				return null;
@@ -1630,12 +1395,27 @@ namespace Spine.Unity.Editor {
 
 			string spineGameObjectName = string.Format("Spine GameObject ({0})", skeletonDataAsset.name.Replace(AssetUtility.SkeletonDataSuffix, ""));
 			GameObject go = EditorInstantiation.NewGameObject(spineGameObjectName, useObjectFactory,
-				typeof(MeshFilter), typeof(MeshRenderer), typeof(SkeletonRenderer), typeof(SkeletonAnimation));
-			SkeletonRenderer skeletonRenderer = go.GetComponent<SkeletonRenderer>();
+				typeof(MeshFilter), typeof(MeshRenderer), typeof(SkeletonAnimation));
 			SkeletonAnimation newSkeletonAnimation = go.GetComponent<SkeletonAnimation>();
-			skeletonRenderer.skeletonDataAsset = skeletonDataAsset;
-			TryInitializeSkeletonRenderer(skeletonRenderer, skin);
-			TryInitializeSkeletonAnimation(newSkeletonAnimation, skeletonDataAsset, go, destroyInvalid);
+			newSkeletonAnimation.skeletonDataAsset = skeletonDataAsset;
+			TryInitializeSkeletonRendererSettings(newSkeletonAnimation, skin);
+
+			// Initialize
+			try {
+				newSkeletonAnimation.Initialize(false);
+			} catch (System.Exception e) {
+				if (destroyInvalid) {
+					Debug.LogWarning("Editor-instantiated SkeletonAnimation threw an Exception. Destroying GameObject to prevent orphaned GameObject.\n" + e.Message, skeletonDataAsset);
+					GameObject.DestroyImmediate(go);
+				}
+				throw e;
+			}
+
+			newSkeletonAnimation.loop = SpineEditorUtilities.Preferences.defaultInstantiateLoop;
+			newSkeletonAnimation.state.Update(0);
+			newSkeletonAnimation.state.Apply(newSkeletonAnimation.skeleton);
+			newSkeletonAnimation.skeleton.UpdateWorldTransform(Skeleton.Physics.Update);
+
 			return newSkeletonAnimation;
 		}
 
@@ -1657,14 +1437,15 @@ namespace Spine.Unity.Editor {
 			return new GameObject(name, components);
 		}
 
-		/// <summary>Handles adding a Component to a GameObject in the Unity Editor.
-		/// This uses the new ObjectFactory API where applicable.</summary>
-		public static Component AddComponent (GameObject gameObject, bool useObjectFactory, System.Type type) {
-#if NEW_PREFAB_SYSTEM
-			if (useObjectFactory)
-				return ObjectFactory.AddComponent(gameObject, type);
-#endif
-			return gameObject.AddComponent(type);
+		public static void InstantiateEmptySpineGameObject<T> (string name, bool useObjectFactory) where T : MonoBehaviour {
+			GameObject parentGameObject = Selection.activeObject as GameObject;
+			Transform parentTransform = parentGameObject == null ? null : parentGameObject.transform;
+
+			GameObject gameObject = EditorInstantiation.NewGameObject(name, useObjectFactory, typeof(T));
+			gameObject.transform.SetParent(parentTransform, false);
+			EditorUtility.FocusProjectWindow();
+			Selection.activeObject = gameObject;
+			EditorGUIUtility.PingObject(Selection.activeObject);
 		}
 
 		#region SkeletonMecanim
@@ -1675,8 +1456,16 @@ namespace Spine.Unity.Editor {
 
 		public static SkeletonMecanim InstantiateSkeletonMecanim (SkeletonDataAsset skeletonDataAsset, Skin skin = null,
 			bool destroyInvalid = true, bool useObjectFactory = true) {
+			SkeletonData data = skeletonDataAsset.GetSkeletonData(true);
 
-			SkeletonData data = GetSkeletonData(skeletonDataAsset);
+			if (data == null) {
+				for (int i = 0; i < skeletonDataAsset.atlasAssets.Length; i++) {
+					string reloadAtlasPath = AssetDatabase.GetAssetPath(skeletonDataAsset.atlasAssets[i]);
+					skeletonDataAsset.atlasAssets[i] = (AtlasAssetBase)AssetDatabase.LoadAssetAtPath(reloadAtlasPath, typeof(AtlasAssetBase));
+				}
+				data = skeletonDataAsset.GetSkeletonData(false);
+			}
+
 			if (data == null) {
 				Debug.LogWarning("InstantiateSkeletonMecanim tried to instantiate a skeleton from an invalid SkeletonDataAsset.", skeletonDataAsset);
 				return null;
@@ -1684,88 +1473,36 @@ namespace Spine.Unity.Editor {
 
 			string spineGameObjectName = string.Format("Spine Mecanim GameObject ({0})", skeletonDataAsset.name.Replace(AssetUtility.SkeletonDataSuffix, ""));
 			GameObject go = EditorInstantiation.NewGameObject(spineGameObjectName, useObjectFactory,
-				typeof(MeshFilter), typeof(MeshRenderer), typeof(Animator), typeof(SkeletonRenderer), typeof(SkeletonMecanim));
+				typeof(MeshFilter), typeof(MeshRenderer), typeof(Animator), typeof(SkeletonMecanim));
 
-			SkeletonRenderer skeletonRenderer = go.GetComponent<SkeletonRenderer>();
-			SkeletonMecanim newSkeletonMecanim = go.GetComponent<SkeletonMecanim>();
-			skeletonRenderer.skeletonDataAsset = skeletonDataAsset;
-			TryInitializeSkeletonRenderer(skeletonRenderer, skin);
-			TryInitializeSkeletonMecanim(newSkeletonMecanim, skeletonDataAsset, go, destroyInvalid);
-			return newSkeletonMecanim;
-		}
-
-		public static SkeletonMecanim InstantiateSkeletonMecanimGraphic (SkeletonDataAsset skeletonDataAsset, string skinName) {
-			return InstantiateSkeletonMecanimGraphic(skeletonDataAsset, skeletonDataAsset.GetSkeletonData(true).FindSkin(skinName));
-		}
-
-		public static SkeletonMecanim InstantiateSkeletonMecanimGraphic (SkeletonDataAsset skeletonDataAsset, Skin skin = null,
-			bool destroyInvalid = true, bool useObjectFactory = true) {
-
-			string spineGameObjectName = string.Format("SkeletonGraphic ({0})", skeletonDataAsset.name.Replace("_SkeletonData", ""));
-			GameObject go = NewSkeletonGraphicGameObject(spineGameObjectName, typeof(SkeletonMecanim));
-			SkeletonGraphic skeletonGraphic = go.GetComponent<SkeletonGraphic>();
-			SkeletonMecanim newSkeletonMecanim = go.GetComponent<SkeletonMecanim>();
-			skeletonGraphic.skeletonDataAsset = skeletonDataAsset;
-
-			SkeletonData data = GetSkeletonData(skeletonDataAsset);
-			if (data == null) {
-				Debug.LogWarning("InstantiateSkeletonMecanimGraphic tried to instantiate a skeleton from an invalid SkeletonDataAsset.", skeletonDataAsset);
-				return null;
+			if (skeletonDataAsset.controller == null) {
+				SkeletonBaker.GenerateMecanimAnimationClips(skeletonDataAsset);
+				Debug.Log(string.Format("Mecanim controller was automatically generated and assigned for {0}", skeletonDataAsset.name), skeletonDataAsset);
 			}
 
-			TryInitializeSkeletonRenderer(skeletonGraphic, skin);
-			TryInitializeSkeletonMecanim(newSkeletonMecanim, skeletonDataAsset, go, destroyInvalid);
+			go.GetComponent<Animator>().runtimeAnimatorController = skeletonDataAsset.controller;
+
+			SkeletonMecanim newSkeletonMecanim = go.GetComponent<SkeletonMecanim>();
+			newSkeletonMecanim.skeletonDataAsset = skeletonDataAsset;
+			TryInitializeSkeletonRendererSettings(newSkeletonMecanim, skin);
+
+			// Initialize
+			try {
+				newSkeletonMecanim.Initialize(false);
+			} catch (System.Exception e) {
+				if (destroyInvalid) {
+					Debug.LogWarning("Editor-instantiated SkeletonAnimation threw an Exception. Destroying GameObject to prevent orphaned GameObject.", skeletonDataAsset);
+					GameObject.DestroyImmediate(go);
+				}
+				throw e;
+			}
+
+			newSkeletonMecanim.skeleton.UpdateWorldTransform(Skeleton.Physics.Update);
+			newSkeletonMecanim.LateUpdate();
+
 			return newSkeletonMecanim;
 		}
 #endif
-		#endregion SkeletonMecanim
-
-		#region SkeletonGraphic
-		public static Component SpawnSkeletonGraphicFromDrop (SkeletonDataAsset data) {
-			return InstantiateSkeletonGraphic(data);
-		}
-
-		public static SkeletonGraphic InstantiateSkeletonGraphic (SkeletonDataAsset skeletonDataAsset, string skinName) {
-			return InstantiateSkeletonGraphic(skeletonDataAsset, skeletonDataAsset.GetSkeletonData(true).FindSkin(skinName));
-		}
-
-		public static SkeletonGraphic InstantiateSkeletonGraphic (SkeletonDataAsset skeletonDataAsset, Skin skin = null) {
-			string spineGameObjectName = string.Format("SkeletonGraphic ({0})", skeletonDataAsset.name.Replace("_SkeletonData", ""));
-			GameObject go = NewSkeletonGraphicGameObject(spineGameObjectName, typeof(SkeletonAnimation));
-			SkeletonGraphic graphic = go.GetComponent<SkeletonGraphic>();
-			SkeletonAnimation animation = go.GetComponent<SkeletonAnimation>();
-			graphic.skeletonDataAsset = skeletonDataAsset;
-
-			SkeletonData data = GetSkeletonData(skeletonDataAsset);
-			if (data == null) {
-				Debug.LogWarning("InstantiateSkeletonGraphic tried to instantiate a skeleton from an invalid SkeletonDataAsset.", skeletonDataAsset);
-				return null;
-			}
-
-			TryInitializeSkeletonRenderer(graphic, skin);
-			TryInitializeSkeletonAnimation(animation, skeletonDataAsset, go, true);
-
-			return graphic;
-		}
-
-		public static GameObject NewSkeletonGraphicGameObject (string gameObjectName, System.Type animationComponentType) {
-			GameObject go = EditorInstantiation.NewGameObject(gameObjectName, true, typeof(RectTransform),
-				typeof(CanvasRenderer), typeof(SkeletonGraphic));
-			if (go.GetComponent(animationComponentType) == null)
-				EditorInstantiation.AddComponent(go, true, animationComponentType);
-
-			SkeletonGraphic graphic = go.GetComponent<SkeletonGraphic>();
-			graphic.material = SkeletonGraphicUtility.DefaultSkeletonGraphicMaterial;
-			graphic.additiveMaterial = SkeletonGraphicUtility.DefaultSkeletonGraphicAdditiveMaterial;
-			graphic.multiplyMaterial = SkeletonGraphicUtility.DefaultSkeletonGraphicMultiplyMaterial;
-			graphic.screenMaterial = SkeletonGraphicUtility.DefaultSkeletonGraphicScreenMaterial;
-
-#if HAS_CULL_TRANSPARENT_MESH
-			CanvasRenderer canvasRenderer = go.GetComponent<CanvasRenderer>();
-			canvasRenderer.cullTransparentMesh = false;
-#endif
-			return go;
-		}
-		#endregion SkeletonGraphic
+		#endregion
 	}
 }

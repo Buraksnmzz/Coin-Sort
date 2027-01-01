@@ -1,5 +1,3 @@
-using DailyChallenge;
-using Gameplay;
 using General;
 using General.EventDispatcher;
 using IAP;
@@ -18,7 +16,6 @@ namespace UI.Settings
         private IEventDispatcherService _eventDispatcherService;
         private IUIService _uiService;
         private IIAPService _iapService;
-        private IDailyChallengeService _dailyChallengeService;
         private SettingsModel _settingsModel;
 
         protected override void OnInitialize()
@@ -29,7 +26,6 @@ namespace UI.Settings
             _eventDispatcherService = ServiceLocator.GetService<IEventDispatcherService>();
             _uiService = ServiceLocator.GetService<IUIService>();
             _iapService = ServiceLocator.GetService<IIAPService>();
-            _dailyChallengeService = ServiceLocator.GetService<IDailyChallengeService>();
             _settingsModel = _savedDataService.GetModel<SettingsModel>();
 
             View.OnSoundToggled += OnSoundToggled;
@@ -48,8 +44,7 @@ namespace UI.Settings
             View.SetSettings(
                 _settingsModel.IsSoundOn,
                 _settingsModel.IsMusicOn,
-                _settingsModel.IsHapticOn,
-                _dailyChallengeService.HasActiveDailyChallengeGame);
+                _settingsModel.IsHapticOn);
         }
 
         public override void Cleanup()
@@ -96,14 +91,6 @@ namespace UI.Settings
         private void OnRestartClicked()
         {
             _uiService.HidePopup<SettingsPresenter>();
-
-            if (_dailyChallengeService.HasActiveDailyChallengeGame)
-            {
-                _dailyChallengeService.ClearActiveDailyChallengeGame();
-                _uiService.HidePopup<GameplayPresenter>(false);
-                _uiService.ShowPopup<GameplayPresenter>(false, false);
-                return;
-            }
 
             _eventDispatcherService.Dispatch(new RestartLevelSignal());
         }

@@ -305,7 +305,10 @@ public abstract class BaseView : MonoBehaviour, IView
         });
     }
 
-    protected virtual void OnShown() { }
+    protected virtual void OnShown()
+    {
+        StartAutoLoopButtonAnimation();
+    }
 
     protected virtual void OnHidden()
     {

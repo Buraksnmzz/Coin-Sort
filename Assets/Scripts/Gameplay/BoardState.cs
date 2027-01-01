@@ -20,13 +20,16 @@ namespace Gameplay
         public IReadOnlyList<CoinState> Coins { get; }
         public int UnlockCoinCost { get; }
         public int AutomaticUnlockLevel { get; }
+        public float RentalRemainingSeconds { get; }
 
-        public SlotState(int unlockCoinCost, int automaticUnlockLevel, SlotType type, IReadOnlyList<CoinState> coins)
+        public SlotState(int unlockCoinCost, int automaticUnlockLevel, SlotType type, IReadOnlyList<CoinState> coins,
+            float rentalRemainingSeconds = 0f)
         {
             UnlockCoinCost = unlockCoinCost;
             AutomaticUnlockLevel = automaticUnlockLevel;
             Type = type;
             Coins = coins;
+            RentalRemainingSeconds = rentalRemainingSeconds;
         }
     }
 

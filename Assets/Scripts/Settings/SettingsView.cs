@@ -47,12 +47,12 @@ namespace Settings
             aboutButton.onClick.AddListener(OnAboutClicked);
         }
 
-        public void SetSettings(bool isSoundOn, bool isMusicOn, bool isHapticOn, bool isDailyChallenge)
+        public void SetSettings(bool isSoundOn, bool isMusicOn, bool isHapticOn)
         {
             soundImage.sprite = isSoundOn ? soundOnSprite : soundOffSprite;
             musicImage.sprite = isMusicOn ? musicOnSprite : musicOffSprite;
             hapticImage.sprite = isHapticOn ? hapticOnSprite : hapticOffSprite;
-            restartText.SetText(isDailyChallenge ? "Leave" : "Restart");
+            restartText.SetText("Restart");
         }
 
         public void SetSound(bool isOn)

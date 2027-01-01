@@ -40,8 +40,13 @@ namespace Shop
 
         protected override void OnShown()
         {
-            base.OnShown();
             AnimateTierButtons();
+        }
+
+        protected override void OnHidden()
+        {
+            _tierButtonAnimation?.Kill();
+            base.OnHidden();
         }
 
         protected override void OnDestroy()
@@ -57,7 +62,6 @@ namespace Shop
 
         private void PrepareTierButtons()
         {
-            _tierButtonAnimation?.Kill();
             tier1Button.transform.localScale = Vector3.zero;
             tier2Button.transform.localScale = Vector3.zero;
             tier3Button.transform.localScale = Vector3.zero;
@@ -66,6 +70,7 @@ namespace Shop
 
         private void AnimateTierButtons()
         {
+            _tierButtonAnimation?.Kill();
             _tierButtonAnimation = DOTween.Sequence();
             _tierButtonAnimation.Insert(0f,
                 tier1Button.transform.DOScale(Vector3.one, TierButtonScaleDuration).SetEase(Ease.OutBack));
@@ -75,6 +80,7 @@ namespace Shop
                 tier3Button.transform.DOScale(Vector3.one, TierButtonScaleDuration).SetEase(Ease.OutBack));
             _tierButtonAnimation.Insert(TierButtonAnimationInterval * 3f,
                 tier4Button.transform.DOScale(Vector3.one, TierButtonScaleDuration).SetEase(Ease.OutBack));
+            _tierButtonAnimation.OnComplete(base.OnShown);
         }
 
         public void Refresh()

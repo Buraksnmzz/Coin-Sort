@@ -2038,7 +2038,7 @@ MonoBehaviour:
   panel: {fileID: 1472382206985812625}
   fadeEndValue: 0.985
   shouldMoveBackgroundToParent: 0
-  autoLoopButton: {fileID: 0}
+  autoLoopButton: {fileID: 1003357218969591710}
   autoLoopButtonScaleMultiplier: 1.08
   autoLoopButtonScaleDuration: 0.8
   purchaseButton: {fileID: 1003357218969591710}

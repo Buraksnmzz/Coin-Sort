@@ -38,8 +38,13 @@ namespace DailyChallenge
 
         protected override void OnShown()
         {
-            base.OnShown();
             PlayIntroAnimation();
+        }
+
+        protected override void OnHidden()
+        {
+            _animationSequence?.Kill();
+            base.OnHidden();
         }
 
         protected override void OnDestroy()
@@ -123,7 +128,7 @@ namespace DailyChallenge
                         .OnStart(() => continueButton.interactable = true));
             }
 
-            _animationSequence.OnComplete(StartAutoLoopButtonAnimation);
+            _animationSequence.OnComplete(base.OnShown);
         }
     }
 }

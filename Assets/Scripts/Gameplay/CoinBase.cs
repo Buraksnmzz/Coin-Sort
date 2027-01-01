@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Gameplay
 {
-    [RequireComponent(typeof(LayoutElement))]
+    [RequireComponent(typeof(LayoutElement), typeof(CanvasGroup))]
     public class CoinBase : MonoBehaviour
     {
         private const float LandingScaleMultiplier = 0.92f;
@@ -27,12 +27,28 @@ namespace Gameplay
         [SerializeField] private TextMeshProUGUI tierText;
         [SerializeField] private TextMeshProUGUI icedCountdownText;
         [SerializeField] private LayoutElement _layoutElement;
+        private CanvasGroup _canvasGroup;
 
         public int Tier { get; private set; }
         public CoinType Type { get; private set; }
         public bool IsHiddenGroupCenter { get; private set; }
         public int ObstacleGroupId { get; private set; }
         public int IcedCountdown { get; private set; }
+
+        private void Awake()
+        {
+            _canvasGroup = GetComponent<CanvasGroup>();
+        }
+
+        public Tween FadeOut(float duration)
+        {
+            return _canvasGroup.DOFade(0f, duration).SetEase(Ease.OutQuad);
+        }
+
+        public void RestoreOpacity()
+        {
+            _canvasGroup.alpha = 1f;
+        }
 
         public void Initialize(CoinState coinState, CoinSpriteConfig coinSpriteConfig)
         {
@@ -137,9 +153,14 @@ namespace Gameplay
         public Tween MoveTo(Vector3 position, float duration)
         {
             return DOTween.Sequence()
-                .Append(transform.DOJump(position, 7, 1, duration).SetEase(Ease.Linear))
+                .Append(JumpTo(position, duration))
                 .Append(transform.DOScale(Vector3.one * LandingScaleMultiplier, LandingScaleDownDuration))
                 .Append(transform.DOScale(Vector3.one, LandingScaleRestoreDuration));
+        }
+
+        public Tween JumpTo(Vector3 position, float duration)
+        {
+            return transform.DOJump(position, 7, 1, duration).SetEase(Ease.Linear);
         }
 
         public Tween MoveStraightTo(Vector3 position, float duration)

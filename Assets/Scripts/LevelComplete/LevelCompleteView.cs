@@ -17,6 +17,9 @@ namespace LevelComplete
         private const float TrophyStretchDuration = 0.1f;
         private const float ProgressDuration = 0.4f;
         private const float FillDuration = 0.4f;
+        private const float TargetExpandedScale = 2f;
+        private const float TargetScaleDuration = 0.5f;
+        private const float TargetHoldDuration = 0.6f;
         private const float ButtonInterval = 0.15f;
         private const float TrophyExpandedScale = 1.08f;
         private const float TrophyCompressedScale = 0.94f;
@@ -40,6 +43,7 @@ namespace LevelComplete
         [SerializeField] private Sprite stickySprite;
         [SerializeField] private Sprite iceSprite;
         [SerializeField] private ParticleSystem fireworkParticles;
+        [SerializeField] private ParticleSystem targetParticle;
 
         public event Action ClaimButtonClicked;
         public event Action ClaimX2ButtonClicked;
@@ -136,6 +140,7 @@ namespace LevelComplete
             trophyImage.transform.localScale = Vector3.zero;
             trophyImage.transform.position = _trophyInitialPosition + Vector3.up * TrophyOffset;
             progress.localScale = Vector3.zero;
+            targetImage.transform.localScale = Vector3.one;
             claimButton.transform.localScale = Vector3.zero;
             claimX2Button.transform.localScale = Vector3.zero;
             fillImage.fillAmount = _currentProgress;
@@ -172,6 +177,15 @@ namespace LevelComplete
                 fillImage.DOFillAmount(_targetProgress, FillDuration)
                     .SetEase(Ease.OutSine)
                     .OnUpdate(() => SetProgressText(fillImage.fillAmount)));
+            if (_currentProgress < 1f && _targetProgress >= 1f)
+            {
+                _animationSequence.InsertCallback(fillEndTime, () => targetParticle.Play());
+                _animationSequence.Insert(fillEndTime,
+                    targetImage.transform.DOScale(TargetExpandedScale, TargetScaleDuration).SetEase(Ease.OutBack));
+                _animationSequence.Insert(fillEndTime + TargetScaleDuration + TargetHoldDuration,
+                    targetImage.transform.DOScale(Vector3.one, TargetScaleDuration).SetEase(Ease.InOutCubic));
+            }
+
             _animationSequence.Insert(fillEndTime,
                 claimButton.transform.DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack));
             _animationSequence.Insert(fillEndTime + ButtonInterval,

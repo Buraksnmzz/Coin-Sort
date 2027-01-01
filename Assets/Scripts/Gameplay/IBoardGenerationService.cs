@@ -4,6 +4,6 @@ namespace Gameplay
 {
     public interface IBoardGenerationService : IService
     {
-        BoardState CreateBoard(int boardIndex, int currentLevel);
+        BoardState CreateBoard(int boardIndex, int boardLevel, int currentLevel);
     }
 }

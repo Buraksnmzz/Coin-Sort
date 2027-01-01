@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UI.General;
 using TMPro;
 using UnityEngine;
@@ -10,7 +11,10 @@ namespace Shop
     {
         private const string ProgressiveOfferTitle = "Progressive Offer";
         private const string StarterPackTitle = "Starter Pack";
+        private const float EntranceScaleDuration = 0.4f;
+        private const float EntranceStagger = 0.05f;
 
+        [SerializeField] private ScrollRect scrollRect;
         [FormerlySerializedAs("shopNoAdsPack")] [SerializeField] private Transform beginnerPack;
         [SerializeField] private Transform noAdsOnly;
         [SerializeField] private Transform noAdsPack;
@@ -21,6 +25,28 @@ namespace Shop
 
         public event System.Action OfferRefreshRequested;
         public event System.Action Closed;
+
+        private Sequence _contentEntrance;
+
+        public void PlayContentEntrance()
+        {
+            _contentEntrance?.Kill(true);
+            Canvas.ForceUpdateCanvases();
+            scrollRect.StopMovement();
+            scrollRect.verticalNormalizedPosition = 1f;
+            _contentEntrance = DOTween.Sequence().SetLink(gameObject);
+            var startTime = 0f;
+            foreach (Transform item in scrollRect.content)
+            {
+                if (!item.gameObject.activeSelf)
+                    continue;
+
+                item.localScale = Vector3.zero;
+                _contentEntrance.Insert(startTime, item.DOScale(Vector3.one, EntranceScaleDuration)
+                    .SetEase(Ease.OutQuad));
+                startTime += EntranceStagger;
+            }
+        }
 
         private void Update()
         {
@@ -34,6 +60,7 @@ namespace Shop
 
         protected override void OnHidden()
         {
+            _contentEntrance?.Kill(true);
             base.OnHidden();
             Closed?.Invoke();
         }
