@@ -382,10 +382,10 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1488139544967426693}
-  - {fileID: 6535079963653957646}
   - {fileID: 5760194656972150780}
   - {fileID: 7079995993312114895}
   - {fileID: 716260475184468222}
+  - {fileID: 6535079963653957646}
   m_Father: {fileID: 8835512542659062427}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1813,8 +1813,8 @@ MonoBehaviour:
   autoLoopButtonScaleDuration: 0.8
   okButton: {fileID: 9019199164157928129}
   coinPrizeText: {fileID: 5693257288177159968}
-  sharingPrizeText: {fileID: 0}
-  totalPrizeText: {fileID: 0}
+  sharingPrizeText: {fileID: 9129396744518775360}
+  totalPrizeText: {fileID: 7561500328984058830}
   headerImage: {fileID: 3064099168779363104}
   prizeImage: {fileID: 1221879667450232008}
   goldImage: {fileID: 5488326143905742183}

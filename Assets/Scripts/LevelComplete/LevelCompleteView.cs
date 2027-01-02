@@ -70,11 +70,11 @@ namespace LevelComplete
             base.Show();
         }
 
-        protected override void OnShown()
+        protected override Sequence PlayEntranceAnimation()
         {
-            base.OnShown();
             AnimateVisuals();
             fireworkParticles.Play();
+            return _animationSequence;
         }
 
         protected override void OnDestroy()

@@ -38,11 +38,6 @@ namespace Shop
             PrepareTierButtons();
         }
 
-        protected override void OnShown()
-        {
-            AnimateTierButtons();
-        }
-
         protected override void OnHidden()
         {
             _tierButtonAnimation?.Kill();
@@ -68,7 +63,7 @@ namespace Shop
             tier4Button.transform.localScale = Vector3.zero;
         }
 
-        private void AnimateTierButtons()
+        protected override Sequence PlayEntranceAnimation()
         {
             _tierButtonAnimation?.Kill();
             _tierButtonAnimation = DOTween.Sequence();
@@ -80,7 +75,7 @@ namespace Shop
                 tier3Button.transform.DOScale(Vector3.one, TierButtonScaleDuration).SetEase(Ease.OutBack));
             _tierButtonAnimation.Insert(TierButtonAnimationInterval * 3f,
                 tier4Button.transform.DOScale(Vector3.one, TierButtonScaleDuration).SetEase(Ease.OutBack));
-            _tierButtonAnimation.OnComplete(base.OnShown);
+            return _tierButtonAnimation;
         }
 
         public void Refresh()

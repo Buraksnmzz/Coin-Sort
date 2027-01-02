@@ -412,10 +412,10 @@ MonoBehaviour:
   m_Padding:
     m_Left: 3
     m_Right: 3
-    m_Top: -20
+    m_Top: -22
     m_Bottom: 0
   m_ChildAlignment: 1
-  m_Spacing: -57
+  m_Spacing: -60.8
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1

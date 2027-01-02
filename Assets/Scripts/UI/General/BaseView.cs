@@ -40,7 +40,6 @@ public abstract class BaseView : MonoBehaviour, IView
     private bool? _nextShowShouldAnimate;
     private bool? _nextHideShouldAnimate;
     private Vector3 _autoLoopButtonOriginalScale;
-    private bool _hasAutoLoopButtonOriginalScale;
 
     protected virtual void Awake()
     {
@@ -70,7 +69,6 @@ public abstract class BaseView : MonoBehaviour, IView
         }
 
         RegisterButtonClickSounds();
-        CacheAutoLoopButtonScale();
     }
 
     private void RegisterButtonClickSounds()
@@ -229,6 +227,7 @@ public abstract class BaseView : MonoBehaviour, IView
         if (!_isVisible && !gameObject.activeSelf) return;
 
         _currentAnimation?.Kill();
+        StopAutoLoopButtonAnimation();
 
         var effectiveAnimationType = ConsumeHideAnimationType();
         var shouldAnimate = ConsumeHideShouldAnimate();
@@ -307,12 +306,24 @@ public abstract class BaseView : MonoBehaviour, IView
 
     protected virtual void OnShown()
     {
-        StartAutoLoopButtonAnimation();
+        var entranceAnimation = PlayEntranceAnimation();
+        if (entranceAnimation == null)
+        {
+            StartAutoLoopButtonAnimation();
+            return;
+        }
+
+        _currentAnimation = entranceAnimation;
+        entranceAnimation.onComplete += StartAutoLoopButtonAnimation;
+    }
+
+    protected virtual Sequence PlayEntranceAnimation()
+    {
+        return null;
     }
 
     protected virtual void OnHidden()
     {
-        StopAutoLoopButtonAnimation();
     }
 
     protected virtual void OnDestroy()
@@ -520,7 +531,6 @@ public abstract class BaseView : MonoBehaviour, IView
 
         StopAutoLoopButtonAnimation();
         autoLoopButton = button;
-        CacheAutoLoopButtonScale();
     }
 
     protected void StartAutoLoopButtonAnimation()
@@ -533,8 +543,7 @@ public abstract class BaseView : MonoBehaviour, IView
         }
 
         var buttonTransform = autoLoopButton.transform;
-        CacheAutoLoopButtonScale();
-        buttonTransform.localScale = _autoLoopButtonOriginalScale;
+        _autoLoopButtonOriginalScale = buttonTransform.localScale;
         _autoLoopButtonTween = buttonTransform
             .DOScale(_autoLoopButtonOriginalScale * autoLoopButtonScaleMultiplier, autoLoopButtonScaleDuration)
             .SetEase(Ease.InOutSine)
@@ -543,36 +552,13 @@ public abstract class BaseView : MonoBehaviour, IView
 
     protected void StopAutoLoopButtonAnimation()
     {
-        _autoLoopButtonTween?.Kill();
-        _autoLoopButtonTween = null;
+        if (_autoLoopButtonTween == null) return;
 
-        if (autoLoopButton != null && _hasAutoLoopButtonOriginalScale)
+        _autoLoopButtonTween.Kill();
+        _autoLoopButtonTween = null;
+        if (autoLoopButton != null)
         {
             autoLoopButton.transform.localScale = _autoLoopButtonOriginalScale;
         }
-    }
-
-    private void CacheAutoLoopButtonScale()
-    {
-        if (autoLoopButton == null)
-        {
-            _hasAutoLoopButtonOriginalScale = false;
-            return;
-        }
-
-        var buttonScale = autoLoopButton.transform.localScale;
-        if (buttonScale == Vector3.zero)
-        {
-            if (!_hasAutoLoopButtonOriginalScale)
-            {
-                _autoLoopButtonOriginalScale = Vector3.one;
-                _hasAutoLoopButtonOriginalScale = true;
-            }
-
-            return;
-        }
-
-        _autoLoopButtonOriginalScale = buttonScale;
-        _hasAutoLoopButtonOriginalScale = true;
     }
 }

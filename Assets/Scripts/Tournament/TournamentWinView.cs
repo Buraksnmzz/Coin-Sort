@@ -49,12 +49,6 @@ namespace Tournament
             base.Show();
         }
 
-        protected override void OnShown()
-        {
-            base.OnShown();
-            AnimateVisuals();
-        }
-
         public void SetButtonInteractable(bool isInteractable)
         {
             okButton.interactable = isInteractable;
@@ -100,7 +94,7 @@ namespace Tournament
             goldParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
-        private void AnimateVisuals()
+        protected override Sequence PlayEntranceAnimation()
         {
             var playerScaleSequence = DOTween.Sequence()
                 .Append(playerImage.DOScale(
@@ -132,6 +126,7 @@ namespace Tournament
             _animationSequence.Insert(
                 StepDelay * 5f,
                 okButton.transform.DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack));
+            return _animationSequence;
         }
 
         private void PlayGoldRewardEffect()

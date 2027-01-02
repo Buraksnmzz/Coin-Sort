@@ -34,10 +34,10 @@ namespace Shop
         {
             var reward = OfferPurchase.GetReward(ProductIds.WelcomeOffer);
             coinsText.SetText(reward.coins.ToString());
-            fansText.SetText(reward.fans.ToString());
-            handsText.SetText(reward.hands.ToString());
-            hammersText.SetText(reward.hammers.ToString());
-            livesHoursText.SetText(reward.unlimitedLivesDurationHours.ToString());
+            fansText.SetText("x" + reward.fans.ToString());
+            handsText.SetText("x" + reward.hands.ToString());
+            hammersText.SetText("x" + reward.hammers.ToString());
+            livesHoursText.SetText(reward.unlimitedLivesDurationHours.ToString() + "h");
             var price = ServiceLocator.GetService<IIAPService>().GetLocalizedPrice(ProductIds.WelcomeOffer);
             purchaseButton.interactable = !string.IsNullOrEmpty(price);
             purchaseValueText.SetText(string.IsNullOrEmpty(price) ? "--" : price);

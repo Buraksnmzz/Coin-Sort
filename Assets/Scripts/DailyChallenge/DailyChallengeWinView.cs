@@ -33,10 +33,10 @@ namespace DailyChallenge
             PrepareVisuals();
         }
 
-        protected override void OnShown()
+        protected override Sequence PlayEntranceAnimation()
         {
-            base.OnShown();
             AnimateVisuals();
+            return _animationSequence;
         }
 
         protected override void OnDestroy()

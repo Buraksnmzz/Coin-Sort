@@ -382,14 +382,24 @@ namespace Gameplay
                 DailyChallengeSlotClicked?.Invoke();
             }
 
-            if (slot.IsCompleted || _rewardedClaimPending || _isBoardAnimating || _slotAnimations.ContainsKey(slot) ||
-                (_selectionAnimation != null && !slot.IsUnlocked))
+            if (_rewardedClaimPending || _isBoardAnimating || _slotAnimations.ContainsKey(slot))
             {
                 return;
             }
 
             if (!slot.IsUnlocked)
             {
+                var ignoreLockedSlotClick = slot.IsCompleted || _selectionAnimation != null;
+                if (_selectedSlot != null)
+                {
+                    ReturnSelectedCoins();
+                }
+
+                if (ignoreLockedSlotClick)
+                {
+                    return;
+                }
+
                 var slotIndex = System.Array.IndexOf(slots, slot);
                 var slotState = _boardState.Slots[slotIndex];
                 if (slotState.Type == SlotType.Unlockable || slotState.Type == SlotType.Rentable)
@@ -434,18 +444,12 @@ namespace Gameplay
                 return;
             }
 
-            if (_selectedSlot == slot)
-            {
-                ReturnSelectedCoins();
-                _boosterMode = BoosterMode.None;
-                return;
-            }
-
-            if (slot != _rewardedSlot &&
+            if (_selectedSlot == slot || (slot != _rewardedSlot &&
                 (slot.CoinCount >= slotCapacity ||
                  HasUntransformedRainbowOnTop(slot) ||
-                 (!CanTransferTo(slot) && _boosterMode != BoosterMode.Hand)))
+                 (!CanTransferTo(slot) && _boosterMode != BoosterMode.Hand))))
             {
+                ReturnSelectedCoins();
                 return;
             }
 
@@ -1039,9 +1043,13 @@ namespace Gameplay
                 return;
             }
 
-            var mergedTier = targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier;
-            var upgradedTier = mergedTier + 1;
-            var createsNewHighestTier = upgradedTier > GetHighestTier();
+            var upgradedTier = targetSlot.GetCoin(targetSlot.CoinCount - 1).Tier + 1;
+            MergeTargetStack(targetSlot, upgradedTier, upgradedTier > GetHighestTier(), onComplete);
+        }
+
+        private void MergeTargetStack(Slot targetSlot, int upgradedTier, bool createsNewHighestTier,
+            System.Action<List<int>> onComplete)
+        {
             var upgradedCoinCount = createsNewHighestTier ? 1 : 2;
             var coins = new List<CoinBase>(targetSlot.CoinCount);
             var coinStates = new List<CoinState>(targetSlot.CoinCount);
@@ -1712,11 +1720,7 @@ namespace Gameplay
         {
             if (slotIndex == targetSlots.Count)
             {
-                UpdateRetiredCoins();
-                _isBoardAnimating = false;
-                BoardStateChanged?.Invoke(CreateBoardState());
-                CoinsCreated?.Invoke(upgradedTiers);
-                TrySpawnRewardedPack();
+                FinishDistribution(upgradedTiers, isDeal: true);
                 return;
             }
 
@@ -1728,6 +1732,22 @@ namespace Gameplay
                 upgradedTiers.AddRange(tiers);
                 CompleteDealMerges(targetSlots, slotIndex + 1, upgradedTiers);
             });
+        }
+
+        private void FinishDistribution(List<int> upgradedTiers, bool isDeal)
+        {
+            UpdateRetiredCoins();
+            _isBoardAnimating = false;
+            BoardStateChanged?.Invoke(CreateBoardState());
+            if (isDeal || upgradedTiers.Count > 0)
+            {
+                CoinsCreated?.Invoke(upgradedTiers);
+            }
+
+            if (isDeal)
+            {
+                TrySpawnRewardedPack();
+            }
         }
 
         private void TrySpawnRewardedPack()
@@ -2539,18 +2559,49 @@ namespace Gameplay
             _shuffleAnimation.Append(fan.DOScale(Vector3.zero, ShuffleScaleDuration));
             _shuffleAnimation.OnComplete(() =>
             {
-                foreach (var slot in slots)
-                {
-                    RevealTopHiddenCoins(slot);
-                }
-
-                UpdateRetiredCoins();
                 _resetShuffleFan();
                 _resetShuffleFan = null;
                 _shuffleAnimation = null;
-                _isBoardAnimating = false;
-                BoardStateChanged?.Invoke(CreateBoardState());
+                StartShuffleMerges();
             });
+        }
+
+        private void StartShuffleMerges()
+        {
+            var mergeableSlots = new List<Slot>();
+            foreach (var slot in slots)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slot.GetNextCoinParent());
+                RevealTopHiddenCoins(slot);
+                if (GetMergeableTopCount(slot) == MergeStackSize)
+                {
+                    mergeableSlots.Add(slot);
+                }
+            }
+
+            var upgradedTiers = new List<int>();
+            var remainingMerges = mergeableSlots.Count;
+            if (remainingMerges == 0)
+            {
+                FinishDistribution(upgradedTiers, isDeal: false);
+                return;
+            }
+
+            var highestTier = GetHighestTier();
+            foreach (var slot in mergeableSlots)
+            {
+                var upgradedTier = slot.GetCoin(slot.CoinCount - 1).Tier + 1;
+                var createsNewHighestTier = upgradedTier > highestTier;
+                highestTier = Mathf.Max(highestTier, upgradedTier);
+                MergeTargetStack(slot, upgradedTier, createsNewHighestTier, tiers =>
+                {
+                    upgradedTiers.AddRange(tiers);
+                    if (--remainingMerges == 0)
+                    {
+                        FinishDistribution(upgradedTiers, isDeal: false);
+                    }
+                });
+            }
         }
 
         private Vector3 GetDealCoinSpawnPosition()

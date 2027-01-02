@@ -36,11 +36,6 @@ namespace DailyChallenge
             PrepareVisuals();
         }
 
-        protected override void OnShown()
-        {
-            PlayIntroAnimation();
-        }
-
         protected override void OnHidden()
         {
             _animationSequence?.Kill();
@@ -97,7 +92,7 @@ namespace DailyChallenge
             }
         }
 
-        private void PlayIntroAnimation()
+        protected override Sequence PlayEntranceAnimation()
         {
             _animationSequence?.Kill();
             _animationSequence = DOTween.Sequence();
@@ -128,7 +123,7 @@ namespace DailyChallenge
                         .OnStart(() => continueButton.interactable = true));
             }
 
-            _animationSequence.OnComplete(base.OnShown);
+            return _animationSequence;
         }
     }
 }

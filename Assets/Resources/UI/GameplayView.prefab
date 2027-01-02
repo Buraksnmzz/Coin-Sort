@@ -1032,7 +1032,7 @@ MonoBehaviour:
   m_MinWidth: -1
   m_MinHeight: -1
   m_PreferredWidth: -1
-  m_PreferredHeight: 115
+  m_PreferredHeight: 100
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -1180,7 +1180,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &5300737907205437726
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2161,8 +2161,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Padding:
-    m_Left: 0
-    m_Right: 0
+    m_Left: -10
+    m_Right: -10
     m_Top: 30
     m_Bottom: 0
   m_ChildAlignment: 4
@@ -5942,7 +5942,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 17b698bd5aaf24350a592f25b21776db, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -6016,9 +6016,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 105
+  m_MinHeight: 110
   m_PreferredWidth: -1
-  m_PreferredHeight: 125
+  m_PreferredHeight: 90
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -6382,7 +6382,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &3696014426491105244
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6399,7 +6399,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 1.2}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 324, y: 92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7530480940558909451
@@ -7986,9 +7986,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 100
+  m_MinHeight: 90
   m_PreferredWidth: -1
-  m_PreferredHeight: 120
+  m_PreferredHeight: 90
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -8533,7 +8533,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 67948b637f81342dcb9b551b6c998c0f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5260a3cbaa27a4ff69c6b44b330bc720, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -8558,13 +8558,13 @@ MonoBehaviour:
   m_Padding:
     m_Left: 0
     m_Right: 0
-    m_Top: 60
-    m_Bottom: 220
+    m_Top: 32
+    m_Bottom: 0
   m_ChildAlignment: 1
   m_StartCorner: 2
   m_StartAxis: 0
-  m_CellSize: {x: 118, y: 250}
-  m_Spacing: {x: 4, y: 25}
+  m_CellSize: {x: 120, y: 270}
+  m_Spacing: {x: 6, y: 14}
   m_Constraint: 1
   m_ConstraintCount: 5
 --- !u!114 &9035480946321160983
@@ -10369,6 +10369,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (11)
@@ -10610,6 +10614,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (6)
@@ -10850,6 +10858,10 @@ PrefabInstance:
     - target: {fileID: 2769201507004707299, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_SortingLayer
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
       objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
@@ -11481,6 +11493,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (10)
@@ -11995,6 +12011,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot
@@ -12240,6 +12260,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (1)
@@ -12481,6 +12505,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (13)
@@ -12690,6 +12718,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 4572074495234958573, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 2100000, guid: 17b698bd5aaf24350a592f25b21776db, type: 2}
     - target: {fileID: 4572074495234958573, guid: 45a37e20f4aea419294b37b9ba358343, type: 3}
       propertyPath: m_PreserveAspect
       value: 0
@@ -12957,6 +12989,10 @@ PrefabInstance:
     - target: {fileID: 2769201507004707299, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_SortingLayer
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
       objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
@@ -13286,9 +13322,7 @@ MonoBehaviour:
   offerButton: {fileID: 4084703143378946321}
   previousBoardButton: {fileID: 4137070403906663600}
   dealButton: {fileID: 5413874916789387640}
-  dealButtonReferenceBoardSize: {x: 720, y: 1054}
-  dealButtonReferenceSize: {x: 372, y: 99}
-  dealButtonReferencePosition: {x: 0, y: -434}
+  smallBoardDealButtonYOffset: 10
   shuffleBoosterButton: {fileID: 6956980953301045599}
   hammerBoosterButton: {fileID: 2004014014100130634}
   handBoosterButton: {fileID: 2593019738171521665}
@@ -13347,7 +13381,7 @@ MonoBehaviour:
   handImage: {fileID: 4407268137618215988}
   boardGridLayoutGroup: {fileID: 5456331293022769345}
   boardImage: {fileID: 23858017301319961}
-  boardSpriteNormal: {fileID: 21300000, guid: 67948b637f81342dcb9b551b6c998c0f, type: 3}
+  boardSpriteNormal: {fileID: 21300000, guid: 5260a3cbaa27a4ff69c6b44b330bc720, type: 3}
   boardSpriteSmall: {fileID: 21300000, guid: e8d06a984c09348daa4e2798c6b70d66, type: 3}
   gameplayVerticalLayoutGroup: {fileID: 2044238660462252387}
   tutorialHandOffset: {x: 0, y: 0, z: 0}
@@ -13592,6 +13626,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (2)
@@ -13832,6 +13870,10 @@ PrefabInstance:
     - target: {fileID: 2769201507004707299, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_SortingLayer
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
       objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
@@ -14179,6 +14221,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (8)
@@ -14419,6 +14465,10 @@ PrefabInstance:
     - target: {fileID: 2769201507004707299, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_SortingLayer
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
       objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
@@ -14661,6 +14711,10 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (3)
@@ -14901,6 +14955,10 @@ PrefabInstance:
     - target: {fileID: 2769201507004707299, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_SortingLayer
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
       objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
@@ -15151,6 +15209,10 @@ PrefabInstance:
       propertyPath: rentalTimerText
       value: 
       objectReference: {fileID: 4348686139895565730}
+    - target: {fileID: 3602673352456096178, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -4.999878
+      objectReference: {fileID: 0}
     - target: {fileID: 3760640436942045421, guid: 9e15fcb4341344ce88f25ffd5ea85147, type: 3}
       propertyPath: m_Name
       value: Slot (14)

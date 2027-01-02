@@ -34,10 +34,10 @@ namespace Shop
         {
             base.SetRewardValue();
             var reward = GetProductReward();
-            fanAmountText?.SetText(reward.fans.ToString());
-            handAmountText?.SetText(reward.hands.ToString());
-            hammerAmountText?.SetText(reward.hammers.ToString());
-            livesDurationText?.SetText(reward.unlimitedLivesDurationHours.ToString());
+            fanAmountText?.SetText("x" + reward.fans.ToString());
+            handAmountText?.SetText("x" + reward.hands.ToString());
+            hammerAmountText?.SetText("x" + reward.hammers.ToString());
+            livesDurationText?.SetText(reward.unlimitedLivesDurationHours.ToString() + "h");
             if (isOffer && noAdsImage != null)
                 noAdsImage.SetActive(reward.removeAds && !SavedDataService.GetModel<SettingsModel>().IsNoAds);
         }

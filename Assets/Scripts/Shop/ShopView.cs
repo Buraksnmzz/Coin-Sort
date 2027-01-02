@@ -67,7 +67,8 @@ namespace Shop
 
         public void PlayCoinFly(int totalCoins, Transform startTransform)
         {
-            coinFlyAnimator.Play(startTransform.position, totalCoins, Hide);
+            var sourceRect = (RectTransform)startTransform;
+            coinFlyAnimator.Play(sourceRect.TransformPoint(sourceRect.rect.center), totalCoins, Hide);
         }
 
         public void SetCoinCount(int value)

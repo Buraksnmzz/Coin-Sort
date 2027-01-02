@@ -34,9 +34,10 @@ namespace Gameplay
         [SerializeField] private Button offerButton;
         [SerializeField] private Button previousBoardButton;
         [SerializeField] private Button dealButton;
-        [SerializeField] private Vector2 dealButtonReferenceBoardSize = new Vector2(720f, 1054f);
-        [SerializeField] private Vector2 dealButtonReferenceSize = new Vector2(372f, 99f);
-        [SerializeField] private Vector2 dealButtonReferencePosition = new Vector2(0f, -434f);
+        private Vector2 dealButtonReferenceBoardSize = new Vector2(720f, 1054f);
+        private Vector2 dealButtonReferenceSize = new Vector2(375f, 99f);
+        private Vector2 dealButtonReferencePosition = new Vector2(0f, -446f);
+        [SerializeField] private float smallBoardDealButtonYOffset = 10f;
         [SerializeField] private BoosterButton shuffleBoosterButton;
         [SerializeField] private BoosterButton hammerBoosterButton;
         [SerializeField] private BoosterButton handBoosterButton;
@@ -97,10 +98,15 @@ namespace Gameplay
         [SerializeField] private Image boardImage;
         [SerializeField] private Sprite boardSpriteNormal;
         [SerializeField] private Sprite boardSpriteSmall;
-        private readonly Vector2 _boardReferenceSize = new Vector2(720f, 1110f);
-        private readonly Vector2 _boardReferenceCellSize = new Vector2(105f, 250f);
-        private readonly Vector2 _boardReferenceSpacing = new Vector2(16f, 25f);
-        private RectOffset _boardReferencePadding;
+        private readonly Vector2 _boardReferenceSize = new Vector2(720f, 1052f);
+        //private readonly Vector2 _boardReferenceCellSize = new Vector2(105f, 250f);
+        private readonly Vector2 _boardReferenceCellSize = new Vector2(110f, 260f);
+        //private readonly Vector2 _boardReferenceSpacing = new Vector2(16f, 25f);
+        private readonly Vector2 _boardReferenceSpacing = new Vector2(14f, 26f);
+        private Vector2 compactBoardHeightAndTop = new Vector2(1052f, 29f);
+        private Vector2 mediumBoardHeightAndTop = new Vector2(1065f, 34f);
+        private Vector2 tallBoardHeightAndTop = new Vector2(1082f, 42f);
+        private const float SmallDailyChallengeTopPaddingMultiplier = 1.7f;
         [SerializeField] private VerticalLayoutGroup gameplayVerticalLayoutGroup;
         [SerializeField] private Vector3 tutorialHandOffset;
         [SerializeField] private GameObject infiniteLivesImage;
@@ -189,7 +195,6 @@ namespace Gameplay
 
         protected override void Awake()
         {
-            _boardReferencePadding = new RectOffset(0, 0, 60, 0);
             base.Awake();
             _hapticService = ServiceLocator.GetService<IHapticService>();
             _soundService = ServiceLocator.GetService<ISoundService>();
@@ -223,6 +228,11 @@ namespace Gameplay
             _boardLayoutRefreshPending = true;
         }
 
+        private void OnRectTransformDimensionsChange()
+        {
+            RefreshLayout();
+        }
+
         private void LateUpdate()
         {
             if (!_boardLayoutRefreshPending)
@@ -246,22 +256,26 @@ namespace Gameplay
             var boardRectTransform = (RectTransform)boardGridLayoutGroup.transform;
             var boardSize = boardRectTransform.rect.size;
             var scale = Mathf.Min(boardSize.x / _boardReferenceSize.x, boardSize.y / _boardReferenceSize.y);
-            var topInset = 0f;
+            float topPadding;
             if (boardImage.sprite == boardSpriteSmall && _isDailyChallenge)
             {
                 var spriteSize = boardSpriteSmall.rect.size;
                 var spriteScale = Mathf.Min(boardSize.x / spriteSize.x, boardSize.y / spriteSize.y);
                 scale = spriteSize.x * spriteScale / _boardReferenceSize.x;
-                topInset = (boardSize.y - spriteSize.y * spriteScale) * 0.5f;
+                var topInset = (boardSize.y - spriteSize.y * spriteScale) * 0.5f;
+                topPadding = (topInset + compactBoardHeightAndTop.y * scale) * SmallDailyChallengeTopPaddingMultiplier;
+            }
+            else
+            {
+                var lower = boardSize.y <= mediumBoardHeightAndTop.x * scale ? compactBoardHeightAndTop : mediumBoardHeightAndTop;
+                var upper = boardSize.y <= mediumBoardHeightAndTop.x * scale ? mediumBoardHeightAndTop : tallBoardHeightAndTop;
+                var t = Mathf.InverseLerp(lower.x * scale, upper.x * scale, boardSize.y);
+                topPadding = Mathf.Lerp(lower.y, upper.y, t) * scale;
             }
 
             boardGridLayoutGroup.cellSize = _boardReferenceCellSize * scale;
             boardGridLayoutGroup.spacing = _boardReferenceSpacing * scale;
-            boardGridLayoutGroup.padding = new RectOffset(
-                Mathf.RoundToInt(_boardReferencePadding.left * scale),
-                Mathf.RoundToInt(_boardReferencePadding.right * scale),
-                Mathf.RoundToInt(topInset + _boardReferencePadding.top * scale),
-                Mathf.RoundToInt(_boardReferencePadding.bottom * scale));
+            boardGridLayoutGroup.padding = new RectOffset(0, 0, Mathf.RoundToInt(topPadding), 0);
             LayoutRebuilder.ForceRebuildLayoutImmediate(boardRectTransform);
             RefreshDealButtonLayout(boardSize);
             board.RefreshCoinLayouts();
@@ -284,6 +298,11 @@ namespace Gameplay
             dealButtonRectTransform.sizeDelta = dealButtonReferenceSize * scale;
             var position = dealButtonReferencePosition * scale;
             position.y += (referenceSpriteSize.y - spriteSize.y) * boardSpriteScale * 0.5f;
+            if (boardImage.sprite == boardSpriteSmall)
+            {
+                position.y += smallBoardDealButtonYOffset * scale;
+            }
+
             dealButtonRectTransform.anchoredPosition = position;
         }
 

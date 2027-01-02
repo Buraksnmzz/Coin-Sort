@@ -16,6 +16,7 @@ namespace Tournament
         [SerializeField] private List<Transform> objectsList = new();
         [SerializeField] private Button continueButton;
         [SerializeField] private TextMeshProUGUI playersCountText;
+        [SerializeField] private TextMeshProUGUI totalPrizeText;
 
         public event Action ContinueClicked;
 
@@ -39,15 +40,19 @@ namespace Tournament
             base.Show();
         }
 
+        public void SetTotalPrize(int totalPrize)
+        {
+            totalPrizeText.text = totalPrize.ToString();
+        }
+
         public override void Hide()
         {
             _animationSequence?.Kill();
             base.Hide();
         }
 
-        protected override void OnShown()
+        protected override Sequence PlayEntranceAnimation()
         {
-            base.OnShown();
             _animationSequence = DOTween.Sequence();
 
             for (var i = 0; i < objectsList.Count; i++)
@@ -61,6 +66,7 @@ namespace Tournament
                 : (objectsList.Count - 1) * ScaleStartInterval + ScaleDuration;
             _animationSequence.Insert(playerCountStartTime,
                 DOVirtual.Int(0, TournamentService.StartingPlayerCount, PlayerCountDuration, SetPlayersCount));
+            return _animationSequence;
         }
 
         protected override void OnDestroy()

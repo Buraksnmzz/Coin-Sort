@@ -41,15 +41,16 @@ namespace Tournament
             base.Hide();
         }
 
-        protected override void OnShown()
+        protected override Sequence PlayEntranceAnimation()
         {
-            base.OnShown();
             _scaleSequence = DOTween.Sequence();
             for (var i = 0; i < scaleObjects.Count; i++)
             {
                 _scaleSequence.Insert(i * ScaleStartInterval,
                     scaleObjects[i].DOScale(Vector3.one, ScaleDuration).SetEase(Ease.OutBack, 1f));
             }
+
+            return _scaleSequence;
         }
 
         protected override void OnDestroy()

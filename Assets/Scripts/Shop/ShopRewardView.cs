@@ -49,10 +49,10 @@ namespace Shop
         {
             packReward.SetActive(true);
             packCoinAmountText.text = dataCoinReward.ToString();
-            packFanAmountText.text = fanReward.ToString();
-            packHandAmountText.text = handReward.ToString();
-            packHammerAmountText.text = hammerReward.ToString();
-            packLivesAmountText.text = livesReward.ToString();
+            packFanAmountText.text = "x" + fanReward.ToString();
+            packHandAmountText.text = "x" + handReward.ToString();
+            packHammerAmountText.text = "x" + hammerReward.ToString();
+            packLivesAmountText.text = livesReward.ToString() + "h";
             packNoAdsObject.SetActive(isNoAds);
         }
 
